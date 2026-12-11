@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<title>DilSeCanvas photo compression check</title>
+<body>
+<h1>DilSeCanvas photo compression check</h1>
+<output id="result" aria-live="polite">Checking photo compression…</output>
+<script src="../public/gift-storage.js"></script>
+<script>
+(async () => {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1250;
+  canvas.height = 1250;
+  const context = canvas.getContext("2d", { alpha: false });
+  const pixels = context.createImageData(1250, 1250);
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    pixels.data[i] = Math.random() * 256;
+    pixels.data[i + 1] = Math.random() * 256;
+    pixels.data[i + 2] = Math.random() * 256;
+    pixels.data[i + 3] = 255;
+  }
+  context.putImageData(pixels, 0, 0);
+  const input = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+  const output = atob(await compressHostedPhoto(URL.createObjectURL(input)));
+  const image = new Image();
+  image.src = "data:image/jpeg;base64," + btoa(output);
+  await image.decode();
+  const okay = input.size >= 4000000 && input.size <= 5000000 && output.length <= 50000;
+  document.getElementById("result").textContent = (okay ? "PASS" : "FAIL") +
+    ". Input " + input.size + " bytes. Output " + output.length + " bytes. JPEG decoded at " + image.naturalWidth + " × " + image.naturalHeight + ".";
+})().catch(error => { document.getElementById("result").textContent = "FAIL. " + error.message; });
+</script>
+</body>
+</html>

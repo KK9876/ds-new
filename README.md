@@ -1,27 +1,29 @@
-# DilSeCanvas New
+# DilSeCanvas
 
-Personalised digital gifts — static website (latest version, v49).
+A gift editor and player on a Cloudflare Worker with static assets and a D1 database. The backend stores gift snapshots and uploaded photos in D1, so photo sharing does not require R2 or a custom domain.
 
-## What's inside
-
-- `index.html` — the whole site in ONE file (13,924 lines): all HTML, CSS and
-  JavaScript inline. There are no separate .js or .css files — all 57 gifts,
-  7 games, routing and share-link logic live inside this file.
-- `assets/` — 122 photos used by the gifts and games (105 WebP + 17 JPG, ~23 MB)
+Pressing **Share gift** snapshots the finished gift. Photos are resized and re-encoded as JPEG in the browser, with a hard limit of 50,000 bytes per photo. The Worker validates the limit before storing each JPEG as a D1 BLOB. Anyone with the link can open the gift for 10 days. Sharing edits creates a new link.
 
 ## Run locally
 
-Serve the folder with any static server, or open `index.html` in a browser.
-Example: `npx serve .` or `python3 -m http.server`
+Use Node.js 22 or newer.
 
-## Deploy
+```sh
+node tests/gifts.mjs
+npx wrangler d1 migrations apply dilsecanvas-prod --local
+npx wrangler dev
+```
 
-Any static host works (Firebase Hosting, Netlify, GitHub Pages, ...).
-Upload the folder contents as-is; `index.html` is the entry point.
+## Deploy to Cloudflare Free
 
-## Notes
+Use a Cloudflare account with a Workers subdomain configured. This setup uses Workers Free and D1 Free. No R2 subscription or custom domain is required. Free limits apply. If a free usage limit is reached, Cloudflare can reject further requests until it resets.
 
-- No backend yet. Gift sharing links and multiplayer games need a Firebase
-  project (Hosting + Firestore) — not included here.
-- Keep private keys out of this repo. Only code, Firestore rules and the
-  Firebase web config belong here.
+```sh
+npx wrangler login
+npx wrangler d1 migrations apply dilsecanvas-prod --remote
+npx wrangler deploy
+```
+
+Open the URL Wrangler prints. Create a Photo Puzzle gift, add a photo, and share it. Open the link in a private browser window or on another device, then verify the gift and photo load. Share an edited version to confirm the original URL keeps its original snapshot.
+
+Gifts and their photos expire after 10 days. The hourly cleanup task removes expired rows. The Worker also rejects access as soon as a link expires.

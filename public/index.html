@@ -680,6 +680,7 @@ a.art-card{display:block;text-decoration:none;color:inherit}
 .gm-hub{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:var(--surface);border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;font-family:var(--font-hand);font-size:1.25rem;color:var(--coral-deep);box-shadow:var(--shadow-sm);z-index:2;text-align:center;line-height:1.05}
 @media (prefers-reduced-motion:reduce){.gm-spot{animation:none}.gm-wheel{transition-duration:.2s}}
 </style>
+<script src="./gift-storage.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js"></script>
 <style>
@@ -3065,7 +3066,7 @@ details p{color:var(--muted)}
             <button class="btn btn-ghost btn-sm" id="invCopy" type="button">Copy invite text</button>
             <button class="btn btn-dark btn-sm" id="invDownload" type="button">Download invite file ↓</button>
           </div>
-          <p class="hint" style="color:var(--muted);font-size:.85rem;margin-top:12px">Sharing gives you a 30-day temporary gift link, a gift code, a PDF, or this playable file. The link and code carry the plan and your words — no photo.</p>
+          <p class="hint" style="color:var(--muted);font-size:.85rem;margin-top:12px">Share a gift link that includes its photo and stays available for 10 days. You can also download the gift file.</p>
         </div>
         <div class="stage-phone">
           <div class="runaway-stage" id="runawayStage">
@@ -3313,7 +3314,7 @@ details p{color:var(--muted)}
     <div class="steps">
       <div class="step-card"><div class="step-num">1</div><h3>Pick the moment</h3><p>Tap <b>Make a gift</b> above, then choose the moment — birthday, missing someone, saying thank you — or start from a blank page. Each choice opens its own page, with only that maker on it.</p></div>
       <div class="step-card"><div class="step-num">2</div><h3>Make it theirs</h3><p>Add names, a photo, your message and one memory. Watch the preview change as you type. Change anything until it sounds like you.</p></div>
-      <div class="step-card"><div class="step-num">3</div><h3>Send the magic</h3><p>You get a temporary gift link for WhatsApp — the gift itself, packed small, ending with a 10-letter gift ID made just for that gift, that opens the gift for 30 days — plus a gift code as a fallback, a readable PDF, or the full playable file. They open it in a browser — no app or account needed.</p></div>
+      <div class="step-card"><div class="step-num">3</div><h3>Send the magic</h3><p>Send a gift link on WhatsApp. Anyone with the link can open the gift, including its photo, for 10 days.</p></div>
     </div>
   </section>
 
@@ -3323,9 +3324,9 @@ details p{color:var(--muted)}
     <h2 id="faq-h" style="margin:10px 0 22px">A few things you might be wondering…</h2>
     <details><summary>Can I make a gift for anyone?</summary><p>Yes. Pick a template, answer its questions in your own words, and share the link. Every template, mini gift, date invite and letter works end to end, just as you see it here.</p></details>
     <details><summary>Does the person I send it to need an app or an account?</summary><p>No. The downloaded gift is a single file that opens in any phone or computer browser. No app to install, no account to create, no sign-in.</p></details>
-    <details><summary>How do I actually send a gift?</summary><p>Personalise a template and press “Share gift”. You get a temporary gift link to send on WhatsApp — the gift itself, packed small, ending with a 10-letter gift ID made just for that gift, that opens the interactive gift when tapped and stops opening after 30 days — plus a gift code as a fallback, a PDF download (readable, for WhatsApp or anywhere), or the full playable gift file — send that file on WhatsApp, email or any messenger, just like sending a photo. Keep a copy for yourself too.</p></details>
-    <details><summary>Can I change a gift after I have made it?</summary><p>Yes — come back here, make it again with your changes, and download a fresh file. Nothing is stored online, so edits are simply a new version of the file.</p></details>
-    <details><summary>What happens to my photos and words?</summary><p>They stay in your browser tab while you work. They are never uploaded, never stored, and they disappear when you close the tab. The only copy that exists is the file you choose to download.</p></details>
+    <details><summary>How do I actually send a gift?</summary><p>Personalise a template and press “Share gift”. Send the link or gift code. The recipient can open the interactive gift and its photo for 10 days. You can also download a PDF or a playable gift file.</p></details>
+    <details><summary>Can I change a gift after I have made it?</summary><p>Make your changes and share again to create a new link. The previous link still opens the earlier version until it expires.</p></details>
+    <details><summary>What happens to my photos and words?</summary><p>They stay in your browser while you work. When you choose Share gift, your words and a compressed copy of your photo are saved online for the gift link. Anyone with that link or gift code can open it for 10 days.</p></details>
     <details><summary>Can I use this on my phone?</summary><p>Yes. The whole page — browsing, personalising, previews and downloads — is built to work on phone screens as well as on a computer.</p></details>
   </section>
 </main>
@@ -3334,7 +3335,7 @@ details p{color:var(--muted)}
   <div class="wrap foot">
     <div>
       <a class="wordmark" href="#/">DilSe<b>Canvas</b> ♥</a>
-      <p style="margin-top:8px">Little pages, made with your words, for the people you love. Everything you type stays in your browser.</p>
+      <p style="margin-top:8px">Little pages, made with your words, for the people you love. Your gift is saved online when you choose to share it.</p>
     </div>
     <p>Made for birthdays, long distances, apologies —<br />and ordinary Tuesdays too.</p>
   </div>
@@ -3426,28 +3427,28 @@ details p{color:var(--muted)}
       <p class="gift-route" id="giftRoutePreview"></p>
       <p class="gift-id-line" id="giftIdPreview"></p>
       <a class="gift-link-tap" id="giftLinkAnchor" href="#" target="_blank" rel="noopener">Tap to open this gift link ↗</a>
-      <p style="color:var(--muted);font-size:.83rem;margin-top:8px">This is a temporary gift link. The gift travels inside it, packed as small as it can be without a server, and it ends with the gift’s 10-letter ID — a different ID is made for every gift. Tapping it opens the gift on DilSeCanvas, with its taps, candles and envelopes — no pasting needed. It stops opening after 30 days.</p>
+      <p style="color:var(--muted);font-size:.83rem;margin-top:8px">Anyone with this link can open the gift, including its photo, for 10 days.</p>
     </div>
     <div style="padding:0 24px 18px">
       <label style="font-weight:700;font-size:.86rem;display:block;margin-bottom:6px" for="giftCodeInput">Gift code — fallback, if a link won’t paste</label>
       <div class="link-box"><input id="giftCodeInput" type="text" readonly value="" aria-label="Gift code" /><button class="btn btn-dark btn-sm" id="copyCodeBtn" type="button">Copy code</button></div>
-      <p style="color:var(--muted);font-size:.83rem;margin-top:6px">If the link doesn’t come through, send this code instead. The person who gets it pastes it in the “Received a gift?” box at the top of this page. Photos can’t travel inside a link or a code, so those versions use text only.</p>
+      <p style="color:var(--muted);font-size:.83rem;margin-top:6px">If the link doesn’t come through, send this code instead. The person who gets it pastes it in the “Received a gift?” box at the top of this page. The code opens the same gift, including its photo.</p>
     </div>
     <div class="share-opts">
       <div class="share-opt"><b>WhatsApp — send the link</b><p>Opens WhatsApp with the gift link ready to send. Tapping the link opens the gift.</p><a class="btn btn-coral btn-sm" id="waShareBtn" href="#" target="_blank" rel="noopener">Open WhatsApp →</a></div>
-      <div class="share-opt"><b>Preview the opening</b><p>See exactly how the gift opens from the link, in this tab.</p><button class="btn btn-ghost btn-sm" id="previewCodeBtn" type="button">Preview gift opening →</button></div>
+      <div class="share-opt"><b>Preview the opening</b><p>See how the recipient opens the gift in a new tab.</p><button class="btn btn-ghost btn-sm" id="previewCodeBtn" type="button">Preview gift opening →</button></div>
       <div class="share-opt"><b>PDF download</b><p>A readable file — cover, message and notes. Games and the runaway No don’t play in a PDF.</p><button class="btn btn-dark btn-sm" id="pdfShareBtn" type="button">Download PDF ↓</button></div>
       <div class="share-opt"><b>Playable file</b><p>The full gift as one file, with its taps and games. Send the file itself on WhatsApp.</p><button class="btn btn-ghost btn-sm" id="fileShareBtn" type="button">Download gift file ↓</button></div>
       <div class="share-opt"><b>Copy message</b><p>Just the words, for a caption or a message alongside the code.</p><button class="btn btn-ghost btn-sm" id="msgShareBtn" type="button">Copy message</button></div>
     </div>
-    <p class="expiry-note" id="expiryNote">This gift code works for 30 days from today.</p>
+    <p class="expiry-note" id="expiryNote">This gift link and code work for 10 days.</p>
   </div>
 </div>
 <div class="overlay" id="expiredOverlay" role="dialog" aria-modal="true" aria-labelledby="expiredTitle">
   <div class="expired-card">
     <p style="font-size:40px" aria-hidden="true">♥</p>
     <h3 id="expiredTitle" style="font-size:1.8rem;margin-top:8px">This gift has expired</h3>
-    <p style="color:var(--muted);margin-top:10px">Gift links and codes on this page are temporary — this one was made to last 30 days, and that time has passed, so the gift no longer opens from it.</p>
+    <p style="color:var(--muted);margin-top:10px">This gift can no longer be opened from its link or code.</p>
     <p style="margin-top:14px;font-weight:700" id="expiredDetail"></p>
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px">
       <button class="btn btn-coral" id="expiredMakeBtn" type="button">Make a new gift</button>
@@ -4673,13 +4674,13 @@ function renderWizardStep(){
     body.innerHTML='<div class="wiz-finish">'+
       '<p class="wiz-q">Finishing touches</p>'+
       '<p class="wiz-hint">A photo and a mood for the cover. Both are optional — the words above are the gift.</p>'+
-      '<div class="field"><label for="stPhoto">A photo (optional, stays in this tab)</label><input id="stPhoto" type="file" accept="image/*" /></div>'+
+      '<div class="field"><label for="stPhoto">A photo (optional)</label><input id="stPhoto" type="file" accept="image/*" /></div>'+
       '<div class="field"><label>Mood for the cover</label><div class="theme-row" id="themeRow" role="group" aria-label="Gift colours"></div></div></div>';
     themeButtons();
     $("#stPhoto").addEventListener("change", function(e){
       var f=e.target.files && e.target.files[0]; if(!f) return;
       var r=new FileReader();
-      r.onload=function(){ photoDataURL=r.result; updateStudioPreview(); toast("Photo added — it stays in this tab only."); };
+      r.onload=function(){ photoDataURL=r.result; updateStudioPreview(); toast("Photo added. A compressed copy is saved when you share."); };
       r.readAsDataURL(f);
     });
     $("#wizNext").textContent="Done — see the cover →";
@@ -11931,7 +11932,6 @@ $("#scPreview").addEventListener("click", function(){
 
 /* ---------- gift codes + PDF ---------- */
 var pendingShare=null;
-var pendingShareKind=null;
 /* --- short gift encoding ---
    A gift link has no server behind it, so the gift itself must travel
    inside the link. To keep that link as short as it can be, the gift
@@ -12082,18 +12082,8 @@ function decodeGiftSegment(seg){
   }
   try{ return legacyB64Decode(seg); }catch(e){ return null; }
 }
-/* The published address of this page, used when the address the
-   page was opened at cannot itself be used for a gift link (see
-   shareBase). Kept in step with the page's share address. */
-var CANONICAL_GIFT_BASE="https://muse.ai/s/personalised-digital-gifts-bxk6xipukyxnxud/5DgxWHcIb64c6lsczCqmsD9M2c_BFQ1-g6siQj3YtWY";
 function shareBase(){
-  /* Gift links are always built from the page's known published
-     share address above — never from the address this page happens
-     to be opened at. Inside the app shell that address is an
-     internal gateway URL, not the shareable link, and reading it
-     would put a dead address into every gift link. Links already
-     sent keep the address they were made with. */
-  return CANONICAL_GIFT_BASE;
+  return window.location.origin;
 }
 /* A 10-letter gift ID, made for one gift. Letters only, so it
    stays readable at the end of a link. It is stored on the gift
@@ -12142,21 +12132,7 @@ function stripGiftId(parts){
   if(parts.length>1 && isGiftId(parts[parts.length-1]) && parts[parts.length-2].length>10) parts.pop();
   return parts;
 }
-function giftLinkFor(payload){
-  /* A temporary gift link: the share address of the version of
-     this page being used now, then #/g/, the gift itself packed
-     as small as it can be without a server, and the gift's own
-     10-letter ID as the very last part — …#/g/<packed gift>/<ID>.
-     Tapping it opens that version of the page and plays the gift.
-     The gift carries its 30-day expiry, checked on open, so the
-     link stops working after that — temporary in effect, though
-     nothing is stored on a server to delete. The ID is not a
-     lookup key: the gift still travels inside the link, and the
-     ID only tells one gift's link from another's. */
-  var gid=ensureGiftId(payload);
-  return shareBase()+"#/g/"+encodeGift(payload)+"/"+gid;
-}
-function expiryDate(){ return Date.now()+30*24*60*60*1000; }
+function expiryDate(){ return Date.now()+10*24*60*60*1000; }
 function fmtExpiry(ts){ return new Date(ts).toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"}); }
 function currentSharePayload(){
   var t=currentTemplate||TEMPLATES[0];
@@ -12165,10 +12141,6 @@ function currentSharePayload(){
     return {kind:"mini", id:m.id, title:m.t, to:studioData.to, from:studioData.from, msg:studioData.msg, memory:studioData.memory, theme:studioData.theme, exp:expiryDate()};
   }
   return {kind:"gift", id:t.id, title:t.t, cat:t.c, to:studioData.to, from:studioData.from, msg:studioData.msg, memory:studioData.memory, date:studioData.date||"", theme:studioData.theme, answers:studioData.answers||{}, pages:t.customPages||null, exp:expiryDate()};
-}
-function buildGiftCode(payload){
-  ensureGiftId(payload);
-  return "DC1-"+encodeGift(payload);
 }
 function payloadFromCode(text){
   var s=String(text||"").replace(/\s+/g,"");
@@ -12200,45 +12172,83 @@ function payloadFromCode(text){
   return decodeGiftSegment(s);
 }
 function openGiftCode(text){
+  var hosted=String(text||"").trim().match(/(?:^DC2-|#\/shared\/)([0-9a-f-]{36})$/i);
+  if(hosted && hostedGiftId.test(hosted[1].toLowerCase())){
+    openHostedGift(hosted[1].toLowerCase());
+    return true;
+  }
   var payload=payloadFromCode(text);
   if(!payload || !payload.exp){ toast("That code didn’t open a gift — check it was pasted in full."); return false; }
   return applyIncomingGift(payload);
 }
-function requestShare(payload, kind){
-  pendingShare=payload||currentSharePayload();
-  pendingShareKind=kind||null;
-  openShare(pendingShare, pendingShareKind);
+var savingGift=false;
+async function requestShare(payload){
+  if(savingGift) return;
+  if(location.protocol==="file:"){
+    toast("Open the hosted DilSeCanvas site to create a share link.");
+    return;
+  }
+  var gift=JSON.parse(JSON.stringify(payload||currentSharePayload()));
+  savingGift=true;
+  var shareButtons=["studioShare","miniShareBtn","invShare"].map(function(id){ return document.getElementById(id); });
+  var disabled=shareButtons.map(function(button){ return button.disabled; });
+  shareButtons.forEach(function(button){ button.disabled=true; });
+  toast("Preparing your gift link…");
+  try{
+    var photos=gift.kind==="gift" ? Object.assign({},fieldPhotos) : {};
+    if(gift.kind==="gift" && photoDataURL && photoDataURL!==photos.to) photos.cover=photoDataURL;
+    var saved=await saveHostedGift(gift, photos);
+    gift.exp=saved.expires;
+    pendingShare=gift;
+    openShare(gift, saved);
+  }catch(error){
+    toast(error.message||"Sharing failed. Please try again.");
+  }finally{
+    savingGift=false;
+    shareButtons.forEach(function(button,index){ button.disabled=disabled[index]; });
+  }
 }
 function requestLetterPdf(){
   downloadLetterPDF();
 }
-function openShare(payload, kind){
-  var code=buildGiftCode(payload);
-  var link=giftLinkFor(payload);
-  $("#giftCodeInput").value=code;
-  var linkInput=$("#giftLinkInput"); if(linkInput) linkInput.value=link;
-  var routePreview=$("#giftRoutePreview");
-  if(routePreview){ routePreview.textContent="Temporary gift link · "+link.length+" characters · ends /"+ensureGiftId(payload); var sm=document.createElement("small"); sm.textContent="Temporary — opens until "+fmtExpiry(payload.exp)+". After that it shows “this gift has expired”. Links made here open the version of this page you are using now."; routePreview.appendChild(sm); }
-  var idPreview=$("#giftIdPreview");
-  if(idPreview){ idPreview.textContent=""; idPreview.appendChild(document.createTextNode("Gift ID: ")); var idEl=document.createElement("b"); idEl.textContent=ensureGiftId(payload); idPreview.appendChild(idEl); idPreview.appendChild(document.createTextNode(" — made just for this gift; every gift gets a different one.")); }
-  var anchor=$("#giftLinkAnchor");
-  if(anchor){ anchor.href=link; anchor.textContent="Tap to open: gift for "+(payload.to||"them")+" ↗"; }
-  var label=payload.kind==="mini" ? "mini gift" : (payload.kind==="invite" ? "date invite" : "gift");
-  $("#shareBlurb").textContent="Your "+label+" for "+(payload.to||"them")+" is ready. Send the temporary gift link — tapping it opens the gift. The code is there only if a link won’t paste.";
-  $("#waShareBtn").href="https://wa.me/?text="+encodeURIComponent("I made you something ♥ Tap to open your gift (temporary link, opens for 30 days): "+link);
-  $("#expiryNote").textContent="This temporary gift link and code work for 30 days — until "+fmtExpiry(payload.exp)+". After that they show “this gift has expired” instead of playing. Photos can’t travel inside a link or code, so those versions use text only — send the playable file if the photo matters.";
+function openShare(payload, saved){
+  var link=new URL(saved.path,location.origin).href;
+  $("#giftCodeInput").value="DC2-"+saved.id;
+  $("#giftLinkInput").value=link;
+  $("#giftRoutePreview").textContent="Opens until "+fmtExpiry(saved.expires);
+  $("#giftIdPreview").textContent="";
+  $("#giftLinkAnchor").href=link;
+  $("#giftLinkAnchor").textContent="Tap to open: gift for "+(payload.to||"them")+" ↗";
+  $("#shareBlurb").textContent="Your gift for "+(payload.to||"them")+" is ready to share.";
+  $("#waShareBtn").href="https://wa.me/?text="+encodeURIComponent("I made you something ♥ Tap to open your gift within 10 days: "+link);
+  $("#expiryNote").textContent="This gift link and code work until "+fmtExpiry(saved.expires)+".";
   $("#shareOverlay").classList.add("open");
   document.body.style.overflow="hidden";
-  if(kind==="pdf"){ setTimeout(function(){ downloadGiftPDF(payload); }, 250); }
+}
+async function openHostedGift(id, expectedHash){
+  try{
+    var response=await fetch("/api/gifts/"+id);
+    if(expectedHash && location.hash!==expectedHash) return;
+    if(response.status===404 || response.status===410){
+      $("#expiredDetail").textContent="This gift has expired or is unavailable.";
+      $("#expiredOverlay").classList.add("open");
+      document.body.style.overflow="hidden";
+      return;
+    }
+    if(!response.ok) throw new Error("Gift unavailable");
+    var gift=await response.json();
+    if(expectedHash && location.hash!==expectedHash) return;
+    if(!applyIncomingGift(gift)) throw new Error("Gift unavailable");
+  }catch(error){
+    toast("Couldn’t open this gift. Please try again.");
+  }
 }
 function closeShare(){ $("#shareOverlay").classList.remove("open"); document.body.style.overflow=""; }
 $("#shareClose").addEventListener("click", closeShare);
 $("#copyCodeBtn").addEventListener("click", function(){ copyText($("#giftCodeInput").value, "Gift code copied — paste it in WhatsApp."); });
-$("#copyLinkBtn").addEventListener("click", function(){ copyText($("#giftLinkInput").value, "Temporary gift link copied — paste it in WhatsApp. Tapping it opens the gift for 30 days."); });
+$("#copyLinkBtn").addEventListener("click", function(){ copyText($("#giftLinkInput").value, "Temporary gift link copied — paste it in WhatsApp. Tapping it opens the gift for 10 days."); });
 $("#previewCodeBtn").addEventListener("click", function(){
-  closeShare();
-  var payload=payloadFromCode($("#giftCodeInput").value);
-  if(payload) applyIncomingGift(payload);
+  window.open($("#giftLinkInput").value,"_blank","noopener");
 });
 $("#msgShareBtn").addEventListener("click", function(){
   if(pendingShare && pendingShare.kind==="invite"){ copyText(inviteText(), "Invite copied."); return; }
@@ -12412,7 +12422,13 @@ function applyIncomingGift(payload){
   studioData.answersById=studioData.answersById||{};
   studioData.answersById[tpl.id]=studioData.answers;
   if(payload.pages) tpl={id:tpl.id, t:payload.title||tpl.t, c:payload.cat||tpl.c, b:tpl.b, g:tpl.g, game:"custom", customPages:payload.pages, isNew:false, pal:"gold", opens:tpl.opens};
-  currentTemplate=tpl; photoDataURL=null;
+  currentTemplate=tpl;
+  fieldPhotos={};
+  Object.keys(payload.hostedPhotos||{}).forEach(function(key){
+    var path=payload.hostedPhotos[key];
+    if(/^[a-zA-Z][a-zA-Z0-9_-]{0,31}$/.test(key) && /^\/api\/gifts\/[0-9a-f-]{36}\/photos\/[a-zA-Z][a-zA-Z0-9_-]{0,31}$/.test(path)) fieldPhotos[key]=path;
+  });
+  photoDataURL=fieldPhotos.cover||fieldPhotos.to||null;
   $("#giftBannerText").textContent="A gift for "+(payload.to||"you")+" — "+(payload.title||tpl.t)+", from "+(payload.from||"someone")+ ".";
   $("#giftBanner").classList.add("show");
   openPlayer();
@@ -12543,6 +12559,13 @@ function syncHash(h){
 }
 function applyRoute(routeHash){
   var h=(typeof routeHash==="string" && routeHash) ? routeHash : (window.location.hash||"");
+  if(h.indexOf("#/shared/")===0){
+    setView("home");
+    var shareId=h.slice(9);
+    if(hostedGiftId.test(shareId)) openHostedGift(shareId,h);
+    else toast("This gift link is invalid.");
+    return;
+  }
   if(h.indexOf("#/g/")===0 || h.indexOf("#/gift/")===0){
     /* A shared temporary gift link: open the gift itself, not the home page. */
     setView("home");

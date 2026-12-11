@@ -1,0 +1,12 @@
+{
+  "name": "dilsecanvas-prod",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-22",
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "dilsecanvas-prod",
+    "database_id": "c2b85b33-d0ad-44d1-bee3-effa76692726"
+  }],
+  "triggers": { "crons": ["0 * * * *"] }
+}
