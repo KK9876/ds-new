@@ -27,3 +27,16 @@ npx wrangler deploy
 Open the URL Wrangler prints. Create a Photo Puzzle gift, add a photo, and share it. Open the link in a private browser window or on another device, then verify the gift and photo load. Share an edited version to confirm the original URL keeps its original snapshot.
 
 Gifts and their photos expire after 10 days. The hourly cleanup task removes expired rows. The Worker also rejects access as soon as a link expires.
+
+## Profile sign-in
+
+The **Profile** page offers **Sign up** and **Continue with Google**. Signup saves first name, last name, email, and an optional phone number in D1 and starts a browser session immediately. Signup treats email as contact information. Entering an address again creates a separate profile. Google uses the verified Gmail address and name from the account and can restore access to that Google profile after logout or on another device. Anonymous gift sharing remains available. A gift link generated while signed in is saved to that account’s history. History retains the title and original link after the gift and its photos expire, and labels the link as expired.
+
+- **Google:** Create a Google OAuth web client. Register `https://dilsecanvas-prod.dilsecanvas.workers.dev/api/auth/google/callback` as an authorized redirect URI. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` with `npx wrangler secret put NAME`.
+- **Local testing with Google:** Set the same variables in a local, untracked `.dev.vars` file and register your exact local callback URL in the OAuth client. The Google responses are simulated in `node --test tests/gifts.mjs`.
+
+Apply the D1 migrations before deploying this version. Google sign-in becomes available when its credentials are configured. Sessions expire after 30 days.
+
+## Online games
+
+Select **With a friend** on Memory Match, Tic-Tac-Toe, Snakes & Ladders, or Four in a Row and copy the room link. A friend opens it and selects **Join game**. The room holds two players, updates both boards as they take turns, and expires after 24 hours. Players can reload the same tab to reconnect. Apply the D1 migrations before deploying a build with online games.

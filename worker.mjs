@@ -1,3 +1,6 @@
+import { cleanProfileAuth, profileApi, sessionProfile } from "./profiles.mjs";
+import { cleanGameRooms, gameRoomApi } from "./game-rooms.mjs";
+
 const MAX_PHOTO_BYTES = 50_000;
 const MAX_PAYLOAD_BYTES = 32_000;
 const MAX_PHOTOS = 16;
@@ -44,7 +47,7 @@ function jpegBytes(photo) {
 }
 
 function validatedGift(input) {
-  if (!input || !["gift", "mini", "invite"].includes(input.kind)) return null;
+  if (!input || !["gift", "mini", "invite", "museum"].includes(input.kind)) return null;
   const id = input.kind === "invite" ? input.inviteId : input.id;
   if (typeof id !== "string" || !/^[a-z0-9][a-z0-9-]{0,79}$/.test(id)) return null;
   const payload = { kind: input.kind, version: 1 };
@@ -67,14 +70,25 @@ function validatedGift(input) {
     payload.pages = [];
     for (const page of input.pages) {
       if (!page || ["heading", "message", "sticker"].some(key => typeof page[key] !== "string")) return null;
-      payload.pages.push({ heading: page.heading, message: page.message, sticker: page.sticker });
+      if (page.style != null && !["message", "envelope", "photo"].includes(page.style)) return null;
+      payload.pages.push({ heading: page.heading, message: page.message, sticker: page.sticker, ...(page.style ? { style: page.style } : {}) });
+    }
+  }
+  if (input.kind === "museum") {
+    if (!Array.isArray(input.exhibits) || input.exhibits.length < 1 || input.exhibits.length > 8) return null;
+    payload.exhibits = [];
+    for (const exhibit of input.exhibits) {
+      if (!exhibit || typeof exhibit.title !== "string" || typeof exhibit.caption !== "string" ||
+          exhibit.title.length > 60 || exhibit.caption.length > 200) return null;
+      payload.exhibits.push({ title: exhibit.title, caption: exhibit.caption });
     }
   }
   return payload;
 }
 
-async function createGift(request, env) {
-  if (request.headers.get("Origin") !== new URL(request.url).origin) {
+async function createGift(request, env, inviteOnly = false) {
+  const origin = request.headers.get("Origin");
+  if (origin !== new URL(request.url).origin && !(inviteOnly && isLocalPreview(origin))) {
     return json({ error: "Open DilSeCanvas to share a gift." }, 403);
   }
   if (request.headers.get("Content-Type")?.split(";")[0] !== "application/json") {
@@ -89,7 +103,7 @@ async function createGift(request, env) {
     return json({ error: "Invalid gift data." }, 400);
   }
   const payload = validatedGift(input?.payload);
-  if (!payload) return json({ error: "Invalid gift data or template." }, 400);
+  if (!payload || (inviteOnly && payload.kind !== "invite")) return json({ error: "Invalid gift data or template." }, 400);
   const serialized = JSON.stringify(payload);
   if (new TextEncoder().encode(serialized).length > MAX_PAYLOAD_BYTES) {
     return json({ error: "The gift text is too large." }, 413);
@@ -119,8 +133,37 @@ async function createGift(request, env) {
     statements.push(env.DB.prepare("INSERT INTO gift_photos (gift_id, photo_key, image) VALUES (?, ?, ?)")
       .bind(id, key, bytes));
   }
+  const path = payload.kind === "invite" ? "/invite/" + id : "/#/shared/" + id;
+  const owner = origin === new URL(request.url).origin ? await sessionProfile(request, env) : null;
+  if (owner) {
+    const title = payload.title?.trim().slice(0, 120) || "A DilSeCanvas gift";
+    statements.push(env.DB.prepare("INSERT INTO profile_gifts (gift_id, profile_id, title, created_at, expires_at, share_path) VALUES (?, ?, ?, ?, ?, ?)")
+      .bind(id, owner.id, title, created, expires, path));
+  }
   await env.DB.batch(statements);
-  return json({ id, expires, path: "/#/shared/" + id }, 201);
+  return json({ id, expires, path }, 201);
+}
+
+function isLocalPreview(origin) {
+  return /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(origin || "");
+}
+
+async function publishInvite(request, env) {
+  const origin = request.headers.get("Origin");
+  if (!isLocalPreview(origin) && origin !== new URL(request.url).origin) return json({ error: "Open DilSeCanvas to share an invite." }, 403);
+  const cors = { "Access-Control-Allow-Origin": origin, "Vary": "Origin" };
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: {
+    ...cors, "Access-Control-Allow-Methods": "POST", "Access-Control-Allow-Headers": "Content-Type"
+  }});
+  if (request.method !== "POST") return json({ error: "Endpoint unavailable." }, 404);
+  try {
+    const result = await createGift(request, env, true);
+    Object.entries(cors).forEach(([key, value]) => result.headers.set(key, value));
+    return result;
+  } catch (error) {
+    console.error(error);
+    return Response.json({ error: "The invite could not be published. Please try again." }, { status: 503, headers: { ...headers, ...cors } });
+  }
 }
 
 async function readGift(env, id, key) {
@@ -164,8 +207,19 @@ export async function cleanExpired(env) {
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
+    const inviteLink = pathname.match(/^\/invite\/([0-9a-f-]{36})\/?$/i);
+    if (inviteLink && (request.method === "GET" || request.method === "HEAD")) {
+      return new Response(null, { status: 302, headers: {
+        Location: "/#/shared/" + inviteLink[1].toLowerCase(), "Cache-Control": "no-store"
+      }});
+    }
     if (!pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
     try {
+      if (pathname === "/api/invites") return await publishInvite(request, env);
+      if (pathname === "/api/game-rooms" || pathname.startsWith("/api/game-rooms/")) return await gameRoomApi(request, env, pathname);
+      if (pathname === "/api/profile" || pathname.startsWith("/api/profile/") || pathname.startsWith("/api/auth/")) {
+        return await profileApi(request, env, pathname);
+      }
       if (pathname === "/api/gifts" && request.method === "POST") return await createGift(request, env);
       const match = pathname.match(/^\/api\/gifts\/([\da-f-]{36})(?:\/photos\/([a-zA-Z][a-zA-Z0-9_-]{0,31}))?$/);
       if (match && request.method === "GET") return await readGift(env, match[1], match[2]);
@@ -177,5 +231,7 @@ export default {
   },
   scheduled(_event, env, ctx) {
     ctx.waitUntil(cleanExpired(env));
+    ctx.waitUntil(cleanProfileAuth(env));
+    ctx.waitUntil(cleanGameRooms(env));
   }
 };

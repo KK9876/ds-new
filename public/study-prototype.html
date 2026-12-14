@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Cartographer’s Study · DilSeCanvas prototype</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:#171d1b;color:#f6ead1;font:16px/1.45 system-ui,sans-serif}
+main{max-width:660px;margin:auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:start;gap:12px;margin-bottom:12px}
+small{color:#d8bf89}
+h1,h2{font-family:Georgia,serif;font-weight:normal;margin:0}
+h1{font-size:clamp(23px,5vw,36px)}
+button,input{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #ffda84;outline-offset:4px}
+.control{color:#f6ead1;background:#34443a;border:1px solid #9b8966;border-radius:8px;padding:8px 12px;min-height:44px}
+.scene{position:relative;isolation:isolate;aspect-ratio:1.25;overflow:hidden;border:1px solid #917950;border-radius:15px;background:radial-gradient(ellipse at 35% 55%,#ad875957,transparent 50%),repeating-linear-gradient(90deg,#455447 0 12px,#3d4c40 12px 14px,#3d4c40 14px 24px);box-shadow:inset 0 0 70px #141c18}
+.scene::before{content:"";position:absolute;inset:63% 0 0;border-top:5px solid #34251c;background:repeating-linear-gradient(169deg,#3e281e 0 3px,#76513a 3px 27px,#624330 27px 40px);box-shadow:inset 0 13px 30px #1b120caa}
+.scene::after{content:"";position:absolute;z-index:-1;inset:70% 12% 5%;border-radius:50%;background:#a0705640;filter:blur(15px)}
+.prop{position:absolute;border:0;background:none;padding:0;color:inherit;min-width:44px;min-height:44px;touch-action:manipulation}
+.prop:disabled{cursor:default}
+.prop span,.prop i{position:absolute;pointer-events:none}
+.label{left:50%;bottom:-17px;transform:translateX(-50%);white-space:nowrap;padding:2px 6px;background:#1d2924ed;border:1px solid #9b8966;border-radius:4px;color:#fff1ce;font-size:clamp(10px,2.5vw,13px);opacity:0}
+.prop.ready .label,.prop:hover .label,.prop:focus-visible .label,.scene.search .bench .label,.scene.search .cabinet .label,.scene.search .desk .label{opacity:1}
+.prop.ready{outline:2px solid #ffdb88;outline-offset:4px;border-radius:7px;box-shadow:0 0 22px #ffcf7766}
+.window{position:absolute;left:66%;top:7%;width:26%;height:51%;overflow:hidden;border:clamp(4px,1.4vw,9px) ridge #a78155;border-radius:48% 48% 3px 3px;background:radial-gradient(circle at 67% 30%,#f4e2a3 0 8%,transparent 9%),linear-gradient(#203a4b,#54757b 62%,#314c40 63%);box-shadow:0 0 23px #d9b77944}
+.window::before,.window::after{content:"";position:absolute;background:#9f7b53}
+.window::before{width:5%;height:100%;left:48%}
+.window::after{height:4%;width:100%;top:52%}
+.desk{left:8%;top:52%;width:45%;height:31%}
+.desk-body,.cabinet-body,.bench-body{inset:25% 0 0;border-radius:4px;background:linear-gradient(108deg,#b88251,#573725 58%,#92613d);border:2px solid #533525;box-shadow:0 8px 10px #20150c88}
+.desk-body::before,.bench-body::before{content:"";position:absolute;inset:32% 8% -15%;border:solid #513424;border-width:0 5px}
+.book{left:19%;top:13%;width:44%;height:27%;border-radius:4px 4px 8px 8px;background:linear-gradient(90deg,#eee0b5 46%,#a28152 50%,#f9eac1 54%);box-shadow:0 3px #533b27;transform:rotate(-9deg)}
+.book::after{content:"";position:absolute;left:44%;top:35%;width:10%;height:90%;background:#9e5242;transform-origin:top}
+.desk.examined .book::after{animation:bookmark .65s ease both}
+@keyframes bookmark{to{transform:translate(9px,-7px) rotate(20deg)}}
+.clock{left:14%;top:11%;width:17%;height:25%;border-radius:50%;background:radial-gradient(circle,#f1dcb2 53%,#745735 55%,#c9aa6c 63%,#453423 66%);box-shadow:0 4px 10px #24191088}
+.clock i{height:29%;width:3%;left:48.5%;top:50%;background:#453623;transform-origin:top}
+.clock i:nth-child(2){height:22%;transform:rotate(-45deg)}
+.clock.examined i:first-child{animation:turn .7s ease both}
+@keyframes turn{to{transform:rotate(360deg)}}
+.cabinet{left:39%;top:28%;width:21%;height:34%}
+.cabinet-body{inset:0;background:linear-gradient(108deg,#99683f,#513429)}
+.drawer{inset:13% 7% auto;height:25%;border:1px solid #43301f;background:linear-gradient(#b88557,#775030);box-shadow:0 2px 4px #22190f}
+.drawer:nth-of-type(3){top:38%}
+.drawer:nth-of-type(4){top:63%}
+.drawer::after{content:"";position:absolute;inset:34% 40%;border-radius:99px;background:#ddba74}
+.cabinet.examined .drawer:nth-of-type(2){animation:drawer .6s ease both}
+@keyframes drawer{to{transform:translate(-4px,7px);box-shadow:0 -7px #302218,0 5px 5px #22190f}}
+.globe{left:52%;top:53%;width:13%;height:23%}
+.globe i{inset:0 3% 28%;border-radius:50%;border:2px solid #daba79;background:radial-gradient(ellipse at 42% 48%,#b0a778 0 17%,transparent 18%),repeating-linear-gradient(90deg,transparent 0 7px,#cee3ac39 7px 8px),radial-gradient(circle at 30% 26%,#74a799,#2c5953 65%,#183630);box-shadow:0 5px 5px #21190c66}
+.globe::before{content:"";position:absolute;inset:62% 36% 0;background:linear-gradient(90deg,#664829,#bd975b,#5c422a);border-radius:50% 50% 4px 4px}
+.globe.examined i{animation:globe .7s ease both}
+@keyframes globe{to{background-position:0 0,14px 0,0 0;transform:rotate(16deg)}}
+.bench{left:66%;top:54%;width:27%;height:26%}
+.bench-body{inset:30% 0 7%}
+.cushion{inset:12% 0 55%;background:linear-gradient(#a35e4b,#794739);border:1px solid #5b3327;border-radius:8px;box-shadow:0 3px #40281d;transform-origin:left bottom}
+.bench.found .cushion{animation:lift .65s ease both}
+@keyframes lift{to{transform:rotate(-28deg) translateY(-5px)}}
+.treasure{position:absolute;left:73%;top:73%;width:14%;height:16%;background:radial-gradient(circle at 50% 35%,#fff7c2 0 6%,#ae8243 7% 12%,#ecc77b 13% 26%,#664523 28%,transparent 29%);filter:drop-shadow(0 0 9px #ffd57e);animation:appear .8s ease both;pointer-events:none}
+@keyframes appear{from{opacity:0;transform:translateY(10px)}}
+.note{margin-top:12px;padding:12px 14px;background:#eee0b9;color:#28261e;border-radius:9px;box-shadow:inset 0 0 18px #bda16a}
+.note p{margin:4px 0}
+ol{display:flex;flex-wrap:wrap;gap:8px;list-style-position:inside;margin:6px 0 0;padding:0}
+li{background:#ffeac2;padding:3px 7px;border-radius:4px}
+footer{margin-top:12px}
+footer a{color:#e7d2a5}
+dialog{width:min(440px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid #9b8966;border-radius:12px;background:#f6ead1;color:#29291f;padding:16px}
+dialog::backdrop{background:#111a17aa}
+dialog.inspect[open],dialog.inspect::backdrop{animation:appear .25s ease .38s both}
+dialog p{margin:10px 0}
+dialog .close{float:right}
+form{display:flex;gap:8px}
+input{min-width:0;flex:1;padding:9px;border:1px solid #8e7960;border-radius:6px}
+#feedback{color:#8b3327}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important}}
+</style>
+</head>
+<body>
+<main>
+<header><div><small>Treasure Hunt prototype</small><h1>The Cartographer’s Study</h1></div><button class="control" id="reset">Restart</button></header>
+<div class="scene" id="scene" aria-label="The study at dusk">
+  <div class="window" aria-hidden="true"></div>
+  <button class="prop desk" data-object="desk" aria-label="Writing desk"><span class="desk-body"></span><span class="book"></span><span class="label" aria-hidden="true">Writing desk</span></button>
+  <button class="prop clock" data-object="clock" aria-label="Mantel clock"><i></i><i></i><span class="label" aria-hidden="true">Mantel clock</span></button>
+  <button class="prop cabinet" data-object="cabinet" aria-label="Map cabinet"><span class="cabinet-body"></span><span class="drawer"></span><span class="drawer"></span><span class="drawer"></span><span class="label" aria-hidden="true">Map cabinet</span></button>
+  <button class="prop globe" data-object="globe" aria-label="Globe"><i></i><span class="label" aria-hidden="true">Globe</span></button>
+  <button class="prop bench" data-object="bench" aria-label="Window bench"><span class="bench-body"></span><span class="cushion"></span><span class="label" aria-hidden="true">Window bench</span></button>
+  <div class="treasure" id="compass" aria-hidden="true" hidden></div>
+</div>
+<section class="note" aria-labelledby="notebook">
+  <h2 id="notebook">Field notebook</h2>
+  <p id="instruction" role="status"></p>
+  <ol id="trail" aria-label="Trail fragments"></ol>
+</section>
+<footer><a href="/#/make/games">Back to Games</a></footer>
+</main>
+<dialog id="clue" aria-labelledby="clue-title">
+  <button type="button" class="control close" aria-label="Close clue">×</button>
+  <h2 id="clue-title"></h2>
+  <p id="question"></p>
+  <form id="answer-form"><input id="answer" aria-label="Your answer" placeholder="Your answer" autocomplete="off" required><button class="control">Check</button></form>
+  <p id="feedback" role="status" hidden></p>
+  <details id="help"><summary>Show a hint</summary><p id="hint"></p></details>
+  <button type="button" class="control" id="continue" hidden>Back to the study</button>
+</dialog>
+<script>
+const clues = [
+  {object:"desk",word:"Under",question:"I keep your place between two leaves but never grow. What am I?",answers:["bookmark","book mark"],hint:"The leaves are pages.",lead:"The bookmark points to the clock above the desk."},
+  {object:"clock",word:"the",question:"The long hand points to six. The short hand is halfway from four to five. What time is it?",answers:["4:30","430","half past four","four thirty"],hint:"The long hand is showing thirty minutes.",lead:"The clock’s backplate gives the location of the next clue. Look in the map cabinet."},
+  {object:"cabinet",word:"window",question:"I have cities with no houses, rivers with no water, and roads no one walks. What am I?",answers:["map"],hint:"You unfold it to find your way.",lead:"A line drawn on the map runs from pole to pole through Greenwich. Find it on the globe."},
+  {object:"globe",word:"bench",question:"I pass through Greenwich and mark zero degrees longitude. What line am I?",answers:["prime meridian","greenwich meridian","zero meridian","zero degrees longitude"],hint:"It's the meridian used as the starting point for measuring longitude.",lead:"The four fragments now give you a hiding place. Tap it in the study."}
+];
+const scene = document.querySelector("#scene");
+const props = Object.fromEntries([...scene.querySelectorAll(".prop")].map(button => [button.dataset.object, button]));
+const dialog = document.querySelector("#clue");
+const form = document.querySelector("#answer-form");
+const answer = document.querySelector("#answer");
+const feedback = document.querySelector("#feedback");
+const help = document.querySelector("#help");
+const advance = document.querySelector("#continue");
+const instruction = document.querySelector("#instruction");
+const trail = document.querySelector("#trail");
+const compass = document.querySelector("#compass");
+let step = 0;
+let found = false;
+
+function draw() {
+  const searching = step === clues.length && !found;
+  scene.classList.toggle("search", searching);
+  compass.hidden = !found;
+  props.bench.classList.toggle("found", found);
+  for (const [name, button] of Object.entries(props)) {
+    const next = clues[step]?.object === name;
+    button.disabled = !next && !(searching && ["bench","cabinet","desk"].includes(name));
+    button.classList.toggle("ready", next);
+  }
+  instruction.textContent = found ? "Treasure found. You recovered the lost expedition compass." :
+    step === 0 ? "Start at the writing desk." : clues[step - 1].lead;
+  trail.replaceChildren(...clues.map(({word}, index) => {
+    const item = document.createElement("li");
+    item.textContent = index < step ? word : "—";
+    return item;
+  }));
+}
+
+function message(title, text, hint = "") {
+  document.querySelector("#clue-title").textContent = title;
+  document.querySelector("#question").textContent = text;
+  document.querySelector("#hint").textContent = hint;
+  help.hidden = form.hidden = !hint;
+  help.open = false;
+  advance.hidden = Boolean(hint);
+  feedback.hidden = true;
+  form.reset();
+  if (!dialog.open) {
+    dialog.classList.toggle("inspect", Boolean(hint));
+    dialog.showModal();
+  }
+  if (!advance.hidden) advance.focus();
+}
+
+scene.addEventListener("click", event => {
+  const button = event.target.closest("[data-object]");
+  if (!button || button.disabled) return;
+  const name = button.dataset.object;
+  if (step === clues.length) {
+    if (name !== "bench") {
+      message(button.getAttribute("aria-label"), "No cache here. Read the trail again and look around the window.");
+      return;
+    }
+    found = true;
+    draw();
+    document.querySelector("#reset").focus({preventScroll:true});
+    return;
+  }
+  button.classList.remove("examined");
+  requestAnimationFrame(() => button.classList.add("examined"));
+  const clue = clues[step];
+  message(button.getAttribute("aria-label"), clue.question, clue.hint);
+});
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  const clue = clues[step];
+  const guess = answer.value.toLowerCase().trim().replace(/[.!?]+$/, "").replace(/^((a|an|the)\s+)/, "").replace(/\s+/g, " ");
+  if (!clue.answers.includes(guess)) {
+    feedback.textContent = "That doesn’t fit. Try again.";
+    feedback.hidden = false;
+    answer.select();
+    return;
+  }
+  step += 1;
+  draw();
+  message("Trail fragment " + step + " · " + clue.word, clue.lead);
+});
+dialog.querySelector(".close").addEventListener("click", () => dialog.close());
+advance.addEventListener("click", () => dialog.close());
+dialog.addEventListener("close", () => {
+  (props[clues[step]?.object] || props.bench).focus({preventScroll:true});
+});
+document.querySelector("#reset").addEventListener("click", () => {
+  step = 0;
+  found = false;
+  Object.values(props).forEach(button => button.classList.remove("examined"));
+  draw();
+  props.desk.focus();
+});
+draw();
+</script>
+</body>
+</html>

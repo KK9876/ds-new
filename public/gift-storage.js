@@ -32,12 +32,12 @@ async function compressHostedPhoto(source) {
   throw new Error("This photo could not be compressed to 50 KB. Try a different photo.");
 }
 
-async function saveHostedGift(payload, sources) {
+async function saveHostedGift(payload, sources, endpoint = "/api/gifts") {
   const photos = Object.create(null);
   for (const [key, source] of Object.entries(sources)) {
     photos[key] = await compressHostedPhoto(source);
   }
-  const response = await fetch("/api/gifts", {
+  const response = await fetch(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ payload, photos })
