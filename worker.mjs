@@ -95,7 +95,7 @@ async function createGift(request, env, inviteOnly = false) {
     statements.push(env.DB.prepare("INSERT INTO gift_photos (gift_id, photo_key, image) VALUES (?, ?, ?)")
       .bind(id, key, bytes));
   }
-  const path = payload.kind === "invite" ? "/invite/" + id : "/#/shared/" + id;
+  const path = "/share/" + id;
   const owner = origin === new URL(request.url).origin ? await sessionProfile(request, env) : null;
   if (owner) {
     const title = payload.title?.trim().slice(0, 120) || "A DilSeCanvas gift";
@@ -150,6 +150,35 @@ async function readGift(env, id, key) {
   });
 }
 
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>\"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+  })[char]);
+}
+
+async function sharePreview(request, env, id) {
+  const gift = await env.DB.prepare("SELECT payload, photo_keys, expires_at FROM gifts WHERE id = ?")
+    .bind(id).first();
+  if (!gift || gift.expires_at <= Date.now()) {
+    return new Response("Gift expired or unavailable", { status: gift ? 410 : 404, headers });
+  }
+  const payload = JSON.parse(gift.payload);
+  const title = (payload.title || payload.t || (payload.kind === "invite" ? "A date invite" : "A DilSeCanvas gift"))
+    .toString().slice(0, 120);
+  const description = "A little something made just for you. Open your DilSeCanvas gift.";
+  let keys = [];
+  try { keys = JSON.parse(gift.photo_keys); } catch {}
+  const base = new URL(request.url).origin;
+  const photo = keys.length ? `${base}/api/gifts/${id}/photos/${encodeURIComponent(keys[0])}` : `${base}/assets/photos/peonies.jpg`;
+  const pageTitle = escapeHtml(title + " · DilSeCanvas");
+  const safeTitle = escapeHtml(title);
+  const safeDescription = escapeHtml(description);
+  const canonical = `${base}/share/${id}`;
+  const body = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${pageTitle}</title><meta name="description" content="${safeDescription}"><meta property="og:type" content="website"><meta property="og:site_name" content="DilSeCanvas"><meta property="og:title" content="${safeTitle}"><meta property="og:description" content="${safeDescription}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${photo}"><meta property="og:image:type" content="image/jpeg"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${safeTitle}"><meta name="twitter:description" content="${safeDescription}"><meta name="twitter:image" content="${photo}"><meta name="robots" content="noindex,nofollow"><script>location.replace("/#/shared/${id}")</script></head><body><p>Your gift is ready. <a href="/#/shared/${id}">Open ${safeTitle}</a></p></body></html>`;
+  const responseHeaders = { ...headers, "Content-Type": "text/html; charset=utf-8" };
+  return request.method === "HEAD" ? new Response(null, { headers: responseHeaders }) : new Response(body, { headers: responseHeaders });
+}
+
 export async function cleanExpired(env) {
   const { results } = await env.DB.prepare("SELECT id, photo_keys FROM gifts WHERE expires_at <= ? ORDER BY expires_at LIMIT 500")
     .bind(Date.now()).all();
@@ -172,11 +201,10 @@ export default {
     if ((pathname === "/admin" || pathname === "/admin/") && (request.method === "GET" || request.method === "HEAD")) {
       return env.ASSETS.fetch(new Request(new URL("/", request.url), request));
     }
-    const inviteLink = pathname.match(/^\/invite\/([0-9a-f-]{36})\/?$/i);
-    if (inviteLink && (request.method === "GET" || request.method === "HEAD")) {
-      return new Response(null, { status: 302, headers: {
-        Location: "/#/shared/" + inviteLink[1].toLowerCase(), "Cache-Control": "no-store"
-      }});
+    const shareLink = pathname.match(/^\/(?:share|invite)\/([0-9a-f-]{36})\/?$/i);
+    if (shareLink && (request.method === "GET" || request.method === "HEAD")) {
+      try { return await sharePreview(request, env, shareLink[1].toLowerCase()); }
+      catch (error) { console.error(error); return new Response("Gift preview is temporarily unavailable.", { status: 503, headers }); }
     }
     if (!pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
     try {

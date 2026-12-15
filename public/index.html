@@ -42,6 +42,8 @@ p{margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:6px}
+.skip-link{position:fixed;z-index:200;left:12px;top:12px;transform:translateY(-180%);background:var(--plum);color:white;padding:12px 16px;border-radius:10px;font-weight:800}.skip-link:focus{transform:translateY(0)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
 .kicker{display:flex;align-items:center;gap:10px;font-size:.8rem;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:var(--coral)}
 .kicker::before{content:"";width:26px;height:3px;border-radius:99px;background:var(--coral)}
@@ -777,11 +779,14 @@ a.art-card{display:block;text-decoration:none;color:inherit}
 <script src="./profile.js"></script>
 <script src="./admin.js"></script>
 <script src="./game-room.js"></script>
+<script src="./qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js"></script>
 <style>
 /* ---------- share / gift code ---------- */
 .share-dialog{max-width:560px;margin:0 auto;background:var(--bg);border-radius:var(--r-lg);box-shadow:var(--shadow);overflow:hidden;position:relative}
+.drafts-dialog{max-height:min(86dvh,780px);overflow:auto}.drafts-note{padding:18px 24px 10px;color:var(--muted);font-size:.92rem}.draft-row{display:flex;align-items:center;gap:12px;padding:14px 24px;border-top:1px solid var(--line)}.draft-row>div:first-child{flex:1;min-width:0}.draft-row strong,.draft-row small{display:block}.draft-row small{color:var(--muted);margin-top:3px}.draft-row .btn{padding:8px 13px}
+.gift-qr{width:164px;height:164px;padding:8px;background:#fff;border-radius:12px;margin:12px auto 0;display:grid;place-items:center}.gift-qr canvas,.gift-qr img{max-width:100%;max-height:100%}.share-opt #nativeShareBtn{margin-top:10px}
 .share-dialog .dialog-top{background:var(--surface)}
 .link-box{display:flex;gap:8px}
 .link-box input{flex:1;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:11px 13px;font-size:.85rem;min-width:0}
@@ -791,6 +796,7 @@ a.art-card{display:block;text-decoration:none;color:inherit}
 .share-opt p{color:var(--muted);font-size:.86rem}
 .share-opt .btn{width:100%;margin-top:12px}
 .expiry-note{margin:0 24px 20px;background:var(--gold-soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:.87rem;font-weight:600}
+@media(max-width:620px){.share-dialog{max-height:calc(100dvh - 16px);overflow-y:auto;border-radius:20px}.share-dialog .dialog-top{position:sticky;top:0;z-index:2;padding:14px 18px}.share-dialog [style*="padding:20px 24px"],.share-dialog [style*="padding:14px 24px"],.share-dialog [style*="padding:0 24px"]{padding-left:16px!important;padding-right:16px!important}.share-opts{grid-template-columns:1fr;padding:0 16px 12px}.gift-link-box{flex-wrap:wrap}.gift-link-box input{width:100%;flex-basis:100%}.draft-row{padding:12px 16px;flex-wrap:wrap}.draft-row>div:first-child{flex-basis:100%}.studio-actions{position:sticky;bottom:0;background:var(--bg);padding:12px;z-index:2;box-shadow:0 -8px 18px rgba(85,61,74,.08)}.studio-actions .btn{flex:1 1 calc(50% - 8px);padding:11px 10px;font-size:.85rem}}
 .gift-banner{display:none;align-items:center;gap:12px;background:#332A30;color:#FFFEFB;padding:12px 20px;font-size:.92rem;font-weight:600}
 .gift-banner.show{display:flex}
 .gift-banner .btn{margin-left:auto;flex-shrink:0}
@@ -3523,6 +3529,7 @@ body.game-playing #gameStage .stage-head,.game-playing #gameStage .pg-wrap{width
 </head>
 
 <body data-view="home">
+<a class="skip-link" href="#top">Skip to main content</a>
 <canvas id="confettiCanvas" aria-hidden="true"></canvas>
 <header class="topbar">
   <div class="topbar-in">
@@ -4238,11 +4245,21 @@ body.game-playing #gameStage .stage-head,.game-playing #gameStage .pg-wrap{width
       </div>
     </div>
     <div class="studio-actions">
+      <button class="btn btn-ghost" id="saveDraftBtn" type="button">Save draft</button>
+      <button class="btn btn-ghost" id="openDraftsBtn" type="button">My drafts</button>
       <button class="btn btn-coral" id="studioOpen" type="button">Open the gift →</button>
       <button class="btn btn-dark" id="studioShare" type="button">Share gift ↗</button>
       <button class="btn btn-ghost" id="studioDownload" type="button">Download gift file ↓</button>
       <button class="btn btn-ghost" id="studioCopy" type="button">Copy gift message</button>
     </div>
+  </div>
+</div>
+
+<div class="overlay" id="draftsOverlay" role="dialog" aria-modal="true" aria-labelledby="draftsTitle">
+  <div class="share-dialog drafts-dialog">
+    <div class="dialog-top"><h3 id="draftsTitle">Your saved drafts</h3><button class="x-btn" id="draftsClose" type="button" aria-label="Close saved drafts">×</button></div>
+    <p class="drafts-note">Drafts stay in this browser on this device. They are not uploaded until you share the gift.</p>
+    <div id="draftsList" aria-live="polite"></div>
   </div>
 </div>
 
@@ -4289,6 +4306,7 @@ body.game-playing #gameStage .stage-head,.game-playing #gameStage .pg-wrap{width
     </div>
     <div class="share-opts">
       <div class="share-opt"><b>WhatsApp — send the link</b><p>Opens WhatsApp with the gift link ready to send. Tapping the link opens the gift.</p><a class="btn btn-coral btn-sm" id="waShareBtn" href="#" target="_blank" rel="noopener">Open WhatsApp →</a></div>
+      <div class="share-opt"><b>Scan or share</b><p>Scan this QR code to open the gift, or use your device’s share sheet.</p><div id="giftQrCode" class="gift-qr" role="img" aria-label="QR code for the gift link"></div><button class="btn btn-ghost btn-sm" id="nativeShareBtn" type="button">Share from this device ↗</button></div>
       <div class="share-opt"><b>Preview the opening</b><p>See how the recipient opens the gift in a new tab.</p><button class="btn btn-ghost btn-sm" id="previewCodeBtn" type="button">Preview gift opening →</button></div>
       <div class="share-opt"><b>PDF download</b><p>A readable file — cover, message and notes. Games and the runaway No don’t play in a PDF.</p><button class="btn btn-dark btn-sm" id="pdfShareBtn" type="button">Download PDF ↓</button></div>
       <div class="share-opt"><b>Playable file</b><p>The full gift as one file, with its taps and games. Send the file itself on WhatsApp.</p><button class="btn btn-ghost btn-sm" id="fileShareBtn" type="button">Download gift file ↓</button></div>
@@ -5146,13 +5164,14 @@ function getAnswer(key){
   if(key==="date") return studioData.date;
   return (studioData.answers||{})[key]||"";
 }
-function setAnswer(key, value){
+function setAnswer(key, value, shouldSaveDraft){
   if(key==="to") studioData.to=value;
   else if(key==="from") studioData.from=value;
   else if(key==="msg") studioData.msg=value;
   else if(key==="memory") studioData.memory=value;
   else if(key==="date") studioData.date=value;
   else { studioData.answers=studioData.answers||{}; studioData.answers[key]=value; }
+  if(shouldSaveDraft) scheduleDraftSave();
 }
 /* The notes the reader opens: every answered question except the
    main message (which closes the gift) and the names. momentGroups
@@ -5329,6 +5348,7 @@ function getFieldPhoto(key){ return fieldPhotos[key]||""; }
 function setFieldPhoto(key, val){
   if(val) fieldPhotos[key]=val; else delete fieldPhotos[key];
   if(key==="to"){ photoDataURL=val||null; if(typeof updateStudioPreview==="function") updateStudioPreview(); }
+  scheduleDraftSave();
 }
 var activeFilter="All";
 var selectedGenre="All";
@@ -5450,7 +5470,7 @@ function themeButtons(){
     var b=document.createElement("button");
     b.type="button"; b.className="theme-swatch"; b.setAttribute("aria-pressed", studioData.theme===k?"true":"false");
     b.textContent=th.name;
-    b.addEventListener("click", function(){ studioData.theme=k; themeButtons(); updateStudioPreview(); });
+    b.addEventListener("click", function(){ studioData.theme=k; scheduleDraftSave(); themeButtons(); updateStudioPreview(); });
     row.appendChild(b);
   });
 }
@@ -5471,6 +5491,7 @@ function updateStudioPreview(){
 /* One question at a time. The wizard's steps are the gift's own
    questions (fieldsFor), plus a final finishing-touches step. */
 var wizardState={idx:0, fields:[]};
+var studioReturnFocus=null, shareReturnFocus=null;
 function wizardSteps(){
   return wizardState.fields.concat([{finish:true}]);
 }
@@ -5503,6 +5524,7 @@ function renderWizardStep(){
         photos.cover=String(r.result);
         if(fieldPhotos!==photos) return;
         photoDataURL=photos.cover;
+        scheduleDraftSave();
         updateStudioPreview();
         toast("Photo added. A compressed copy is saved when you share.");
       };
@@ -5608,6 +5630,7 @@ function renderWizardStep(){
       });
     }
     var input=$("#wizInput");
+    if(input) input.setAttribute("aria-label",f.label);
     if(f.type==="choice"){
       /* A choice question always has an answer — the first option
          until the sender taps another — so it never blocks. */
@@ -5615,7 +5638,7 @@ function renderWizardStep(){
       body.querySelectorAll("[data-chip]").forEach(function(ch){
         ch.classList.toggle("sel", ch.getAttribute("data-chip")===getAnswer(f.key));
         ch.addEventListener("click", function(){
-          setAnswer(f.key, ch.getAttribute("data-chip"));
+          setAnswer(f.key, ch.getAttribute("data-chip"),true);
           body.querySelectorAll("[data-chip]").forEach(function(x){ x.classList.toggle("sel", x===ch); });
           updateStudioPreview();
         });
@@ -5623,8 +5646,8 @@ function renderWizardStep(){
       $("#wizNext").textContent = wizardState.idx===wizardState.fields.length-1 ? "Next: finishing touches →" : "Next →";
       $("#wizNext").disabled=false;
     } else {
-    function sync(){
-      setAnswer(f.key, input.value);
+    function sync(edited){
+      setAnswer(f.key, input.value,edited);
       updateStudioPreview();
       var filled=String(input.value||"").trim().length>0;
       /* A number question (candle count) always has its default to
@@ -5636,7 +5659,7 @@ function renderWizardStep(){
       else if(f.optional && !filled) emptyMsg.textContent="Optional — leave it blank and tap Next to skip this one.";
       else emptyMsg.textContent="";
     }
-    input.addEventListener("input", sync);
+    input.addEventListener("input", function(){sync(true);});
     $("#wizNext").textContent = wizardState.idx===wizardState.fields.length-1 ? "Next: finishing touches →" : "Next →";
     sync();
     setTimeout(function(){ input.focus(); }, 60);
@@ -5686,6 +5709,7 @@ $("#wizNext").addEventListener("click", function(){
   }
 });
 function openStudio(id,custom){
+  studioReturnFocus=document.activeElement;
   currentTemplate=allTemplates().filter(function(t){ return t.id===id; })[0];
   if(!currentTemplate) return;
   if(custom) currentTemplate=Object.assign({},currentTemplate,{t:custom.title,c:custom.occasion});
@@ -5715,7 +5739,59 @@ function openStudio(id,custom){
   document.body.style.overflow="hidden";
   $("#studioClose").focus();
 }
-function closeStudio(){ $("#studioOverlay").classList.remove("open"); document.body.style.overflow=""; }
+function closeStudio(){ $("#studioOverlay").classList.remove("open"); document.body.style.overflow=""; if(studioReturnFocus&&studioReturnFocus.focus) studioReturnFocus.focus(); }
+var DRAFTS_KEY="dilsecanvas:drafts:v1", draftSaveTimer=0;
+function readDrafts(){ try{ var value=JSON.parse(localStorage.getItem(DRAFTS_KEY)||"[]"); return Array.isArray(value)?value:[]; }catch(e){ return []; } }
+function currentDraft(){
+  if(!currentTemplate) return null;
+  var clean=JSON.parse(JSON.stringify(studioData));
+  clean.answers=JSON.parse(JSON.stringify(studioData.answers||{}));
+  clean.answersById={}; clean.answersById[currentTemplate.id]=clean.answers;
+  return {id:currentTemplate.id,title:currentTemplate.t,occasion:currentTemplate.c,updatedAt:Date.now(),studioData:clean,photos:JSON.parse(JSON.stringify(fieldPhotos||{}))};
+}
+function persistDraft(showToast){
+  var draft=currentDraft(); if(!draft) return false;
+  var drafts=readDrafts().filter(function(item){ return item.id!==draft.id; });
+  drafts.unshift(draft); drafts=drafts.slice(0,8);
+  while(drafts.length>1 && JSON.stringify(drafts).length>2*1024*1024) drafts.pop();
+  try{ localStorage.setItem(DRAFTS_KEY,JSON.stringify(drafts)); if(showToast) toast("Draft saved on this device."); return true; }
+  catch(error){
+    /* Large images may exceed a browser's local storage quota. Keep the
+       words and remove this draft's optional photos before retrying. */
+    draft.photos={}; drafts[0]=draft;
+    try{ localStorage.setItem(DRAFTS_KEY,JSON.stringify(drafts)); if(showToast) toast("Draft saved without its photos. Add the photos again when you resume."); return true; }
+    catch(e){ if(showToast) toast("This browser is out of space for drafts. Remove an old draft or free some device storage."); return false; }
+  }
+}
+function scheduleDraftSave(){ if(!currentTemplate) return; clearTimeout(draftSaveTimer); draftSaveTimer=setTimeout(function(){ persistDraft(false); },500); }
+function renderDrafts(){
+  var list=$("#draftsList"), drafts=readDrafts();
+  if(!drafts.length){ list.innerHTML='<p class="drafts-note">No drafts yet. Personalise a gift and tap “Save draft”.</p>'; return; }
+  list.innerHTML=drafts.map(function(d,index){
+    var to=d.studioData&&d.studioData.to||"Someone special";
+    var date=new Date(d.updatedAt||Date.now()).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
+    return '<div class="draft-row"><div><strong>'+esc(d.title||"Gift")+' for '+esc(to)+'</strong><small>Saved '+esc(date)+' · stays in this browser</small></div><button class="btn btn-coral btn-sm" type="button" data-resume-draft="'+index+'">Resume</button><button class="btn btn-ghost btn-sm" type="button" data-delete-draft="'+index+'" aria-label="Delete draft for '+esc(to)+'">Delete</button></div>';
+  }).join("");
+}
+function showDrafts(){ renderDrafts(); $("#draftsOverlay").classList.add("open"); $("#draftsClose").focus(); }
+function closeDrafts(){ $("#draftsOverlay").classList.remove("open"); $("#openDraftsBtn").focus(); }
+$("#saveDraftBtn").addEventListener("click",function(){ persistDraft(true); });
+$("#openDraftsBtn").addEventListener("click",showDrafts);
+$("#draftsClose").addEventListener("click",closeDrafts);
+$("#draftsOverlay").addEventListener("click",function(e){if(e.target.id==="draftsOverlay") closeDrafts();});
+$("#draftsList").addEventListener("click",function(e){
+  var resume=e.target.closest("[data-resume-draft]"), remove=e.target.closest("[data-delete-draft]");
+  if(resume){ var draft=readDrafts()[Number(resume.dataset.resumeDraft)]; if(!draft) return;
+    var returnTo=studioReturnFocus;
+    $("#draftsOverlay").classList.remove("open");
+    openStudio(draft.id,{title:draft.title,occasion:draft.occasion});
+    studioReturnFocus=returnTo;
+    studioData=JSON.parse(JSON.stringify(draft.studioData||studioData));
+    studioData.answersById=studioData.answersById||{}; studioData.answers=studioData.answers||{}; studioData.answersById[draft.id]=studioData.answers;
+    fieldPhotos=JSON.parse(JSON.stringify(draft.photos||{})); fieldPhotosById[draft.id]=fieldPhotos; photoDataURL=fieldPhotos.cover||fieldPhotos.to||null;
+    renderWizardStep(); updateStudioPreview(); toast("Draft resumed.");
+  } else if(remove){ var i=Number(remove.dataset.deleteDraft), drafts=readDrafts(); drafts.splice(i,1); localStorage.setItem(DRAFTS_KEY,JSON.stringify(drafts)); renderDrafts(); }
+});
 $("#studioClose").addEventListener("click", closeStudio);
 $("#studioCopy").addEventListener("click", function(){ copyText(giftMessageText(), "Gift message copied."); });
 $("#studioDownload").addEventListener("click", function(){
@@ -11932,9 +12008,9 @@ function payloadFromCode(text){
 function openGiftCode(text){
   var pastedInvite;
   try { pastedInvite=new URL(String(text||"").trim()); } catch(e){}
-  if(pastedInvite && /^\/invite\/[a-f0-9-]{36}\/?$/i.test(pastedInvite.pathname) &&
+  if(pastedInvite && /^\/(?:share|invite)\/[a-f0-9-]{36}\/?$/i.test(pastedInvite.pathname) &&
       [location.origin,"https://dilsecanvas-prod.dilsecanvas.workers.dev"].includes(pastedInvite.origin)){
-    location.assign(pastedInvite.href);
+    openHostedGift(pastedInvite.pathname.split("/")[2].toLowerCase());
     return;
   }
   var hosted=String(text||"").trim().match(/(?:^DC2-|#\/shared\/)([0-9a-f-]{36})$/i);
@@ -11954,6 +12030,7 @@ async function requestShare(payload, photoSources){
     return;
   }
   var gift=JSON.parse(JSON.stringify(payload||currentSharePayload()));
+  shareReturnFocus=document.activeElement;
   savingGift=true;
   var shareButtons=["studioShare","miniShareBtn","invShare","scShare","musShare"].map(function(id){ return document.getElementById(id); });
   var disabled=shareButtons.map(function(button){ return button.disabled; });
@@ -11989,9 +12066,16 @@ function openShare(payload, saved, shareOrigin){
   $("#giftLinkAnchor").textContent="Tap to open: gift for "+(payload.to||"them")+" ↗";
   $("#shareBlurb").textContent="Your "+(payload.kind==="invite"?"invite":"gift")+" for "+(payload.to||"them")+" is ready to share.";
   $("#waShareBtn").href="https://wa.me/?text="+encodeURIComponent("I made you something ♥ Tap to open your gift within 10 days: "+link);
+  var qr=$("#giftQrCode"); qr.innerHTML="";
+  if(window.QRCodeLib && QRCodeLib.toCanvas){
+    var canvas=document.createElement("canvas"); qr.appendChild(canvas);
+    QRCodeLib.toCanvas(canvas,link,{width:148,margin:1,errorCorrectionLevel:"M"},function(error){ if(error){qr.textContent="QR code could not be created.";} });
+  } else { qr.textContent="QR code unavailable."; }
+  $("#nativeShareBtn").hidden=typeof navigator.share!=="function";
   $("#expiryNote").textContent="This gift link and code work until "+fmtExpiry(saved.expires)+".";
   $("#shareOverlay").classList.add("open");
   document.body.style.overflow="hidden";
+  $("#shareClose").focus();
 }
 async function openHostedGift(id, expectedHash){
   try{
@@ -12011,8 +12095,13 @@ async function openHostedGift(id, expectedHash){
     toast("Couldn’t open this gift. Please try again.");
   }
 }
-function closeShare(){ $("#shareOverlay").classList.remove("open"); document.body.style.overflow=""; }
+function closeShare(){ $("#shareOverlay").classList.remove("open"); document.body.style.overflow=""; if(shareReturnFocus&&shareReturnFocus.focus) shareReturnFocus.focus(); }
 $("#shareClose").addEventListener("click", closeShare);
+$("#nativeShareBtn").addEventListener("click",async function(){
+  if(typeof navigator.share!=="function") return;
+  try{ await navigator.share({title:"A DilSeCanvas gift",text:"I made you something ♥",url:$("#giftLinkInput").value}); }
+  catch(error){ if(error.name!=="AbortError") toast("Couldn’t open the share sheet. Copy the link instead."); }
+});
 $("#copyCodeBtn").addEventListener("click", function(){ copyText($("#giftCodeInput").value, "Gift code copied — paste it in WhatsApp."); });
 $("#copyLinkBtn").addEventListener("click", function(){
   copyText($("#giftLinkInput").value, "Share link copied. It opens for 10 days.");
@@ -12225,7 +12314,25 @@ $("#invShare").addEventListener("click", function(){
 });
 /* overlay backdrop clicks for the new overlays */
 ["shareOverlay"].forEach(function(id){
-  $("#"+id).addEventListener("click", function(e){ if(e.target.id===id){ $("#"+id).classList.remove("open"); document.body.style.overflow=""; } });
+  $("#"+id).addEventListener("click", function(e){ if(e.target.id===id) closeShare(); });
+});
+document.addEventListener("keydown",function(e){
+  var overlays=Array.from(document.querySelectorAll(".overlay.open"));
+  var active=overlays[overlays.length-1]; if(!active) return;
+  if(e.key==="Escape"){
+    if(["shareOverlay","draftsOverlay","studioOverlay"].includes(active.id)){ e.preventDefault(); e.stopImmediatePropagation(); }
+    if(active.id==="shareOverlay") closeShare();
+    else if(active.id==="draftsOverlay") closeDrafts();
+    else if(active.id==="studioOverlay") closeStudio();
+    return;
+  }
+  if(e.key!=="Tab") return;
+  var focusable=Array.from(active.querySelectorAll('a[href],button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex]:not([tabindex="-1"])'))
+    .filter(function(el){ return !el.hidden && el.getClientRects().length; });
+  if(!focusable.length){ e.preventDefault(); return; }
+  var first=focusable[0], last=focusable[focusable.length-1];
+  if(e.shiftKey&&document.activeElement===first){ e.preventDefault(); last.focus(); }
+  else if(!e.shiftKey&&document.activeElement===last){ e.preventDefault(); first.focus(); }
 });
 
 /* ---------- hero demo ---------- */
