@@ -75,6 +75,19 @@ export async function sessionProfile(request, env) {
   ).bind(await hash(raw), Date.now()).first() || null;
 }
 
+// Admin access is tied to the canonical email written by Google's verified
+// OAuth callback. Direct signups keep their submitted address in signup_email
+// and use a device:<id> canonical key, so they cannot impersonate an admin.
+export async function adminIdentity(request, env) {
+  const adminEmail = typeof env.ADMIN_EMAIL === "string" ? env.ADMIN_EMAIL.trim().toLowerCase() : "";
+  const raw = readCookie(request, sessionCookie);
+  if (!adminEmail || !tokenPattern.test(raw)) return null;
+  return await env.DB.prepare(
+    "SELECT p.id, p.email FROM profile_sessions s JOIN profiles p ON p.id = s.profile_id " +
+    "WHERE s.token_hash = ? AND s.expires_at > ? AND lower(p.email) = ? AND p.email NOT LIKE 'device:%'"
+  ).bind(await hash(raw), Date.now(), adminEmail).first() || null;
+}
+
 async function createSession(request, env, account) {
   const profile = await env.DB.prepare(
     "INSERT INTO profiles (id, email, first_name, last_name, phone, created_at) VALUES (?, ?, ?, ?, ?, ?) " +
@@ -192,8 +205,10 @@ export async function profileApi(request, env, path) {
   if (request.method === "GET") {
     if (path === "/api/auth/google") return googleStart(request, env);
     if (path === "/api/auth/google/callback") return googleCallback(request, env);
-    if (path === "/api/profile") return json({ profile: await sessionProfile(request, env),
-      methods: { google: googleAvailable(env) } });
+    if (path === "/api/profile") {
+      const profile = await sessionProfile(request, env);
+      return json({ profile, methods: { google: googleAvailable(env) }, admin: Boolean(profile && await adminIdentity(request, env)) });
+    }
     if (path === "/api/profile/gifts") {
       const profile = await sessionProfile(request, env);
       return profile ? giftHistory(request, env, profile) : json({ error: "Sign in to see your gift history." }, 401);

@@ -117,6 +117,7 @@ async function loadProfileGifts(request, cursor) {
 async function showProfile(route) {
   wireProfile();
   const request = ++profileUI.request;
+  profileElement("profileAdminLink").hidden = true;
   profileElement("profileAuth").hidden = true;
   profileElement("profileAccount").hidden = true;
   profileElement("profileGifts").replaceChildren();
@@ -124,7 +125,7 @@ async function showProfile(route) {
   profileElement("profileMore").hidden = true;
   profileStatus("Loading your profile…");
   try {
-    const { profile, methods } = await profileRequest("/api/profile");
+    const { profile, methods, admin } = await profileRequest("/api/profile");
     if (request !== profileUI.request) return;
     paintProfileBadge(profile);
     profileStatus("");
@@ -135,6 +136,7 @@ async function showProfile(route) {
       return;
     }
     displayProfile(profile);
+    profileElement("profileAdminLink").hidden = !admin;
     profileElement("profileEmpty").textContent = "Gift links you create while signed in will appear here.";
     await loadProfileGifts(request, null);
   } catch (error) {

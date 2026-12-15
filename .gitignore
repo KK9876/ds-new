@@ -1,0 +1,9 @@
+# Wrangler local state and credentials
+.wrangler/
+.dev.vars
+.dev.vars.*
+
+# Local development dependencies and environment files
+node_modules/
+.env
+.env.*

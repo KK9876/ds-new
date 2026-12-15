@@ -37,6 +37,10 @@ The **Profile** page offers **Sign up** and **Continue with Google**. Signup sav
 
 Apply the D1 migrations before deploying this version. Google sign-in becomes available when its credentials are configured. Sessions expire after 30 days.
 
+## Admin dashboard
+
+The private admin dashboard is available at `/admin`. It shows project totals and lets the configured administrator page through gifts and profiles, edit gift content and profile details, and permanently delete gifts or profiles after confirmation. Gift deletion also removes uploaded photo rows; profile deletion removes login sessions and saved-gift history while shared gifts remain anonymous until expiry. Access requires a Google sign-in that matches the `ADMIN_EMAIL` Worker secret (`postnpaid01@gmail.com` for NicheSouls); configure it with `npx wrangler secret put ADMIN_EMAIL`. Direct signup addresses cannot grant admin access. No custom domain or paid Cloudflare service is required.
+
 ## Online games
 
 Select **With a friend** on Memory Match, Tic-Tac-Toe, Snakes & Ladders, or Four in a Row and copy the room link. A friend opens it and selects **Join game**. The room holds two players, updates both boards as they take turns, and expires after 24 hours. Players can reload the same tab to reconnect. Apply the D1 migrations before deploying a build with online games.

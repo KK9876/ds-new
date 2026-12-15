@@ -2,6 +2,10 @@
   "name": "dilsecanvas-prod",
   "main": "worker.mjs",
   "compatibility_date": "2026-11-22",
+  "vars": {
+    "CLOUDFLARE_ACCOUNT_ID": "e79cffc7517929973855849391bc3999",
+    "WORKER_NAME": "dilsecanvas-prod"
+  },
   "assets": { "directory": "./public", "binding": "ASSETS" },
   "d1_databases": [{
     "binding": "DB",

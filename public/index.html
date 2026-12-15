@@ -508,6 +508,7 @@ body[data-view="museum"] .maker-section:not([data-genre="museum"]){display:none 
 body[data-view="genre"] .maker-section:not([data-genre="genrepage"]){display:none !important}
 body[data-view="games"] .maker-section:not([data-genre="games"]){display:none !important}
 body[data-view="profile"] .maker-section:not([data-genre="profile"]),body:not([data-view="profile"]) #profilePage{display:none!important}
+body[data-view="admin"] .maker-section:not([data-genre="admin"]){display:none!important}
 .profile-page{max-width:770px;padding-block:clamp(24px,5vw,52px)}
 .profile-page>h1{text-align:center;margin:0 0 16px;font-size:clamp(2.3rem,6vw,3.6rem)}
 .profile-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:clamp(16px,4vw,30px);box-shadow:0 12px 26px #553d4a14}
@@ -543,6 +544,71 @@ body[data-view="profile"] .maker-section:not([data-genre="profile"]),body:not([d
 .profile-shortcut:hover,.profile-shortcut:focus-visible{outline:2px solid #a5677a;outline-offset:2px}
 .profile-shortcut[aria-current="page"]{box-shadow:0 0 0 2px #d3acb4}
 @media(max-width:375px){.profile-auth .field-row{grid-template-columns:1fr}}
+
+/* ---------- private admin overview ---------- */
+.admin-page{max-width:1320px;padding-block:clamp(24px,5vw,54px)}
+.admin-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:22px}
+.admin-head h1{font-size:clamp(2.35rem,5vw,3.8rem)}
+.admin-head p{color:var(--muted);margin-top:8px}
+.admin-eyebrow{color:var(--coral-deep);font-weight:900;letter-spacing:.14em;text-transform:uppercase;font-size:.72rem}
+.admin-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.admin-status{min-height:24px;color:var(--plum);margin:8px 0 14px}
+.admin-status:empty{display:none}
+.admin-notice{background:#fff7e9;border:1px solid #e9d3a7;border-radius:14px;padding:14px 16px;color:#5a4936;margin-bottom:18px}
+.admin-notice a{font-weight:800}
+.admin-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0 22px}
+.admin-stat{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow-sm);min-width:0}
+.admin-stat small{display:block;color:var(--muted);font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:.7rem}
+.admin-stat strong{display:block;font-family:var(--font-display);font-size:2rem;font-weight:600;margin-top:4px;overflow-wrap:anywhere}
+.admin-stat span{display:block;color:var(--muted);font-size:.82rem;margin-top:2px}
+.admin-resource-panel{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:clamp(16px,2.4vw,24px);box-shadow:var(--shadow-sm);margin:0 0 22px}
+.admin-resource-heading h2{font-size:1.45rem}
+.admin-resource-heading p{color:var(--muted);font-size:.88rem;margin-top:4px}
+.admin-resource-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+.admin-resource-card{display:grid;justify-items:center;text-align:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px}
+.admin-resource-card h3{font-size:1rem}
+.admin-gauge{--gauge-value:100%;width:clamp(144px,20vw,188px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--coral-deep) var(--gauge-value),#eee5e1 0);position:relative}
+.admin-gauge::before{content:"";position:absolute;inset:12px;border-radius:50%;background:var(--surface)}
+.admin-gauge-memory{background:conic-gradient(var(--plum) var(--gauge-value),#eee5e1 0)}
+.admin-gauge-center{position:relative;display:grid;justify-items:center;gap:2px}
+.admin-gauge-center strong{font-family:var(--font-display);font-size:1.55rem;font-weight:600;line-height:1.1}
+.admin-gauge-center span{color:var(--muted);font-size:.8rem}
+.admin-resource-note{color:var(--muted);font-size:.84rem;max-width:34ch}
+.admin-panels{display:grid;grid-template-columns:1fr;gap:18px}
+.admin-panel{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:clamp(14px,2.4vw,22px);box-shadow:var(--shadow-sm);min-width:0}
+.admin-panel-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
+.admin-panel-head h2{font-size:1.55rem}
+.admin-panel-head p{color:var(--muted);font-size:.86rem;margin-top:5px}
+.admin-search{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:99px;padding:9px 13px;min-width:min(280px,100%)}
+.admin-search input{border:0;outline:0;background:transparent;width:100%;min-width:0}
+.admin-table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:#fff}
+.admin-table{width:100%;border-collapse:collapse;min-width:760px;font-size:.87rem}
+.admin-table th,.admin-table td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.admin-table th{font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:#fbf7f4;white-space:nowrap}
+.admin-table tr:last-child td{border-bottom:0}
+.admin-table td strong{display:block;max-width:260px;overflow-wrap:anywhere}
+.admin-table td small{display:block;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+.admin-table a{font-weight:800;white-space:nowrap}
+.admin-actions{display:flex;gap:7px;align-items:center;white-space:nowrap}
+.admin-actions .btn{padding:6px 10px;min-height:32px;font-size:.8rem}
+.admin-delete{color:#a32337;border-color:#e7b8bf}
+.admin-dialog{width:min(720px,calc(100vw - 28px));max-height:min(88vh,900px);border:1px solid var(--line);border-radius:20px;padding:0;color:var(--ink);background:var(--surface);box-shadow:0 24px 80px #19101455}
+.admin-dialog::backdrop{background:#21181bcc;backdrop-filter:blur(3px)}
+.admin-dialog form{padding:clamp(18px,4vw,30px)}
+.admin-dialog h2{font-size:1.7rem;margin-bottom:6px}
+.admin-dialog p{color:var(--muted);margin-bottom:18px}
+.admin-dialog label{display:grid;gap:6px;font-size:.9rem;font-weight:800;margin:12px 0}
+.admin-dialog input,.admin-dialog textarea{width:100%;border:1px solid var(--line);border-radius:11px;padding:11px 12px;background:#fff;color:var(--ink)}
+.admin-dialog textarea{min-height:300px;resize:vertical;font: .85rem/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+.admin-dialog [hidden]{display:none!important}
+.admin-dialog-error{color:#a32337;min-height:1.3em}
+.admin-dialog-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
+.admin-pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:3px 8px;font-size:.74rem;font-weight:800;background:#f7f0ed;color:var(--plum);white-space:nowrap}
+.admin-empty{padding:24px!important;text-align:center!important;color:var(--muted)}
+.admin-footnote{color:var(--muted);font-size:.82rem;margin-top:10px}
+.admin-page [hidden]{display:none!important}
+@media(max-width:900px){.admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.admin-head,.admin-panel-head{align-items:stretch;flex-direction:column}.admin-toolbar,.admin-toolbar .btn{width:100%}.admin-search{min-width:0;width:100%}.admin-stats{gap:9px}.admin-stat{padding:14px}.admin-stat strong{font-size:1.7rem}.admin-resource-grid{gap:9px}.admin-resource-card{padding:13px 8px}.admin-gauge{width:min(38vw,156px)}.admin-gauge-center strong{font-size:1.25rem}.admin-resource-note{font-size:.76rem}}
 /* “Make a gift” is only for the home page. Once the user is on a maker
    page, the button disappears — they are already making a gift. */
 body:not([data-view="home"]) #makeGiftLink{display:none !important}
@@ -709,6 +775,7 @@ a.art-card{display:block;text-decoration:none;color:inherit}
 <script src="./gift-storage.js"></script>
 <script src="./gift-file.js"></script>
 <script src="./profile.js"></script>
+<script src="./admin.js"></script>
 <script src="./game-room.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js"></script>
@@ -3526,6 +3593,7 @@ body.game-playing #gameStage .stage-head,.game-playing #gameStage .pg-wrap{width
       <div class="profile-card profile-summary">
         <span class="profile-avatar" id="profileInitials" aria-hidden="true"></span>
         <h2 id="profileName"></h2>
+        <a class="btn btn-ghost btn-sm" id="profileAdminLink" href="/admin" hidden>Admin dashboard →</a>
       </div>
       <div class="profile-card profile-stack">
         <h2>Gift history</h2>
@@ -3536,6 +3604,67 @@ body.game-playing #gameStage .stage-head,.game-playing #gameStage .pg-wrap{width
       <div class="profile-logout"><button type="button" class="btn btn-ghost" id="profileLogout">Log Out</button></div>
     </div>
   </section>
+  <section id="adminPage" class="wrap admin-page maker-only maker-section" data-genre="admin" aria-labelledby="adminTitle">
+    <header class="admin-head">
+      <div>
+        <p class="admin-eyebrow">Private · DilSeCanvas</p>
+        <h1 id="adminTitle">Studio overview</h1>
+        <p>Profiles, shared gifts, storage, and live activity in one place.</p>
+      </div>
+      <div class="admin-toolbar">
+        <button type="button" class="btn btn-ghost btn-sm" id="adminRefresh">Refresh data</button>
+        <a class="btn btn-ghost btn-sm" href="/#/profile">Your profile</a>
+      </div>
+    </header>
+    <p class="admin-status" id="adminStatus" role="status" aria-live="polite"></p>
+    <div class="admin-notice" id="adminLoginNotice" hidden></div>
+    <div id="adminDashboard" hidden>
+      <div class="admin-stats" id="adminStats" aria-label="Project totals"></div>
+      <div id="adminResourceUsage"></div>
+      <div class="admin-panels">
+        <section class="admin-panel" aria-labelledby="adminGiftsTitle">
+          <header class="admin-panel-head">
+            <div><h2 id="adminGiftsTitle">Shared gifts</h2><p id="adminGiftNote">Latest gift records</p></div>
+            <label class="admin-search"><span aria-hidden="true">⌕</span><span class="sr-only">Search gifts</span><input id="adminGiftSearch" type="search" placeholder="Search title, recipient, owner…" autocomplete="off" /></label>
+          </header>
+          <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Gift</th><th>Recipient</th><th>Owner</th><th>Created</th><th>Expires</th><th>Media</th><th>Link</th><th>Actions</th></tr></thead><tbody id="adminGiftRows"></tbody></table></div>
+          <button class="btn btn-ghost btn-sm" id="adminGiftMore" type="button" hidden>Load more gifts</button>
+          <p class="admin-footnote">Edit the saved gift content or permanently delete a gift and its uploaded photos.</p>
+        </section>
+        <section class="admin-panel" aria-labelledby="adminProfilesTitle">
+          <header class="admin-panel-head">
+            <div><h2 id="adminProfilesTitle">Profiles</h2><p id="adminProfileNote">Latest profile records</p></div>
+            <label class="admin-search"><span aria-hidden="true">⌕</span><span class="sr-only">Search profiles</span><input id="adminProfileSearch" type="search" placeholder="Search name, email, phone…" autocomplete="off" /></label>
+          </header>
+          <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Person</th><th>Sign-in</th><th>Phone</th><th>Joined</th><th>Saved gifts</th><th>Actions</th></tr></thead><tbody id="adminProfileRows"></tbody></table></div>
+          <button class="btn btn-ghost btn-sm" id="adminProfileMore" type="button" hidden>Load more profiles</button>
+          <p class="admin-footnote">Editing a profile changes its stored contact details. Deleting a profile removes its sessions and saved-gift history.</p>
+        </section>
+      </div>
+    </div>
+  </section>
+  <dialog class="admin-dialog" id="adminGiftDialog" aria-labelledby="adminGiftDialogTitle">
+    <form id="adminGiftForm">
+      <h2 id="adminGiftDialogTitle">Edit shared gift</h2>
+      <p>Update the gift content stored in the database. Keep the gift type and ID unchanged. This does not extend its expiry.</p>
+      <label for="adminGiftPayload">Gift data (JSON)</label>
+      <textarea id="adminGiftPayload" spellcheck="false" required></textarea>
+      <div class="admin-dialog-error" id="adminGiftError" role="alert"></div>
+      <div class="admin-dialog-actions"><button type="button" class="btn btn-ghost" data-close-admin-dialog>Cancel</button><button type="submit" class="btn btn-primary" id="adminGiftSave">Save changes</button></div>
+    </form>
+  </dialog>
+  <dialog class="admin-dialog" id="adminProfileDialog" aria-labelledby="adminProfileDialogTitle">
+    <form id="adminProfileForm">
+      <h2 id="adminProfileDialogTitle">Edit profile</h2>
+      <p id="adminProfileHelp">Update profile information.</p>
+      <label>First name<input id="adminProfileFirst" maxlength="60" required /></label>
+      <label>Last name<input id="adminProfileLast" maxlength="60" required /></label>
+      <label id="adminProfileEmailLabel">Contact email<input id="adminProfileEmail" type="email" maxlength="254" /></label>
+      <label>Phone<input id="adminProfilePhone" type="tel" maxlength="30" /></label>
+      <div class="admin-dialog-error" id="adminProfileError" role="alert"></div>
+      <div class="admin-dialog-actions"><button type="button" class="btn btn-ghost" data-close-admin-dialog>Cancel</button><button type="submit" class="btn btn-primary" id="adminProfileSave">Save changes</button></div>
+    </form>
+  </dialog>
   <!-- HERO -->
   <div class="wrap hero home-only">
     <div class="hero-grid">
@@ -12160,6 +12289,7 @@ var VIEW_TITLES={
   museum:"Museum of Us — Make a gift · DilSeCanvas",
   games:"Games · DilSeCanvas",
   profile:"Your profile · DilSeCanvas",
+  admin:"Studio overview · DilSeCanvas",
   genre:"Genre gifts — Make a gift · DilSeCanvas"
 };
 function setView(view){
@@ -12214,6 +12344,7 @@ function syncHash(h){
 }
 function applyRoute(routeHash){
   var h=(typeof routeHash==="string" && routeHash) ? routeHash : (window.location.hash||"");
+  if(!h && window.location.pathname.replace(/\/$/,"")==="/admin") h="#/admin";
   var roomRoute=h.match(/^#\/play\/([a-f0-9-]{36})$/);
   if(roomRoute){
     setView("games");
@@ -12226,6 +12357,12 @@ function applyRoute(routeHash){
   if(/^#\/profile(?:\/google-error)?$/.test(h)){
     setView("profile");
     showProfile(h);
+    jumpTop();
+    return;
+  }
+  if(h==="#/admin"){
+    setView("admin");
+    if(window.showAdminDashboard) window.showAdminDashboard();
     jumpTop();
     return;
   }
