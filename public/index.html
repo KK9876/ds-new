@@ -411,6 +411,7 @@ footer{margin-top:70px;border-top:1px solid var(--line);padding:30px 20px 44px}
 .dialog-top h3{font-size:1.45rem}
 .x-btn{border:1px solid var(--line);background:var(--surface);border-radius:99px;width:40px;height:40px;font-size:1.2rem;line-height:1;flex-shrink:0}
 .studio-grid{display:grid;grid-template-columns:400px 1fr}
+.studio-review .studio-grid{grid-template-columns:1fr;justify-items:center}.studio-review .studio-form{display:none}.studio-review .studio-preview{width:100%;padding:28px 22px 34px}.studio-review .preview-phone{width:min(440px,88vw);min-height:500px}.studio-edit{display:none}.studio-review .studio-edit{display:inline-flex}
 .studio-form{padding:22px;border-right:1px dashed var(--line)}
 .studio-preview{padding:22px;display:flex;flex-direction:column;align-items:center;gap:14px;background:var(--surface2)}
 .theme-row{display:flex;gap:8px;flex-wrap:wrap}
@@ -4230,7 +4231,8 @@ body.game-playing #gameStage .stage-head,.game-playing #gameStage .pg-wrap{width
         <p style="color:var(--muted);font-size:.86rem;margin-top:14px">Only what you write here appears in the gift — nothing else is added to it.</p>
       </div>
       <div class="studio-preview">
-        <p class="eyebrow">Live preview · the cover they will see first</p>
+        <p class="eyebrow" id="studioPreviewLabel">Live preview · the cover they will see first</p>
+        <button class="btn btn-ghost btn-sm studio-edit" id="studioEditBtn" type="button">← Edit gift details</button>
         <div class="preview-phone" id="studioPhone">
           <div class="pv-cover" id="pvCover">
             <span class="pv-tag" id="pvTag">Birthday</span>
@@ -4241,7 +4243,7 @@ body.game-playing #gameStage .stage-head,.game-playing #gameStage .pg-wrap{width
           </div>
           <div class="pv-foot" id="pvFoot">Tap to open →</div>
         </div>
-        <p style="color:var(--muted);font-size:.88rem;text-align:center;max-width:340px">Open the gift to walk through it exactly as they will — every tap and moment included.</p>
+        <p id="studioPreviewHint" style="color:var(--muted);font-size:.88rem;text-align:center;max-width:340px">Only the details you filled in will appear inside the gift.</p>
       </div>
     </div>
     <div class="studio-actions">
@@ -5704,12 +5706,24 @@ $("#wizNext").addEventListener("click", function(){
   var steps=wizardSteps();
   if(wizardState.idx<steps.length-1){ wizardState.idx++; renderWizardStep(); }
   else{
-    $("#wizNext").textContent="Done — see the cover →";
-    toast("All set — open the gift to see how it unwraps.");
+    $("#studioOverlay").classList.add("studio-review");
+    $("#studioPreviewLabel").textContent="Your gift cover";
+    $("#studioPreviewHint").textContent="Only the details and moments you filled in will appear inside the gift.";
+    $("#studioEditBtn").focus();
   }
+});
+$("#studioEditBtn").addEventListener("click",function(){
+  $("#studioOverlay").classList.remove("studio-review");
+  $("#studioPreviewLabel").textContent="Live preview · the cover they will see first";
+  $("#studioPreviewHint").textContent="Only the details you filled in will appear inside the gift.";
+  wizardState.idx=0;
+  renderWizardStep();
 });
 function openStudio(id,custom){
   studioReturnFocus=document.activeElement;
+  $("#studioOverlay").classList.remove("studio-review");
+  $("#studioPreviewLabel").textContent="Live preview · the cover they will see first";
+  $("#studioPreviewHint").textContent="Only the details you filled in will appear inside the gift.";
   currentTemplate=allTemplates().filter(function(t){ return t.id===id; })[0];
   if(!currentTemplate) return;
   if(custom) currentTemplate=Object.assign({},currentTemplate,{t:custom.title,c:custom.occasion});
@@ -5739,7 +5753,7 @@ function openStudio(id,custom){
   document.body.style.overflow="hidden";
   $("#studioClose").focus();
 }
-function closeStudio(){ $("#studioOverlay").classList.remove("open"); document.body.style.overflow=""; if(studioReturnFocus&&studioReturnFocus.focus) studioReturnFocus.focus(); }
+function closeStudio(){ $("#studioOverlay").classList.remove("open","studio-review"); document.body.style.overflow=""; if(studioReturnFocus&&studioReturnFocus.focus) studioReturnFocus.focus(); }
 var DRAFTS_KEY="dilsecanvas:drafts:v1", draftSaveTimer=0;
 function readDrafts(){ try{ var value=JSON.parse(localStorage.getItem(DRAFTS_KEY)||"[]"); return Array.isArray(value)?value:[]; }catch(e){ return []; } }
 function currentDraft(){
@@ -6191,7 +6205,7 @@ function birthdayFlowSteps(t, d){
   }
   if(t.id==="kawaii"){
     var wishes=["wish1","wish2","wish3","wish4"].map(function(k){ var v=a(k); return v ? {text:v, photo:getFieldPhoto(k)} : null; }).filter(Boolean);
-    if(!wishes.length) return [{type:"cover"},{type:"flow",flow:"balloons",wishes:wishes,colours:a("colours")},{type:"finale"}];
+    if(!wishes.length) return [{type:"cover"},{type:"finale"}];
     /* One wish per page: each page hides exactly one wish in the
        balloons; the banner unfurls only on the last wish's page. */
     var kwSteps=[{type:"cover"}];
@@ -6787,8 +6801,7 @@ function renderFlowStep(stage, st, t, d){
     var notes=(st.notes||[]).filter(Boolean).slice(0,3).map(function(text){
       return {text:text};
     });
-    while(notes.length<2) notes.push({text:"♥"});
-    notes.push({text:d.msg||"♥",gold:true});
+    if(d.msg) notes.push({text:d.msg,gold:true});
     var filler=[[19,41],[36,36],[52,42],[70,35],[82,47],[21,55],[38,50],[56,56],[72,50],
       [18,72],[33,68],[55,73],[70,70],[84,66],[28,84],[45,85],[61,86],[74,83]];
     var positions=[[23,38],[73,40],[39,68],[67,73]];
