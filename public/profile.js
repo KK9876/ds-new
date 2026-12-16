@@ -72,7 +72,7 @@ function wireProfile() {
       const { profile } = await profileRequest("/api/auth/signup", signup);
       paintProfileBadge(profile);
       profileElement("profileForm").reset();
-      goHome();
+      if (!window.resumePendingGiftShare || !await window.resumePendingGiftShare()) goHome();
     });
   };
   profileElement("profileLogout").onclick = event => profileAction(event.currentTarget, async () => {
@@ -139,6 +139,7 @@ async function showProfile(route) {
     profileElement("profileAdminLink").hidden = !admin;
     profileElement("profileEmpty").textContent = "Gift links you create while signed in will appear here.";
     await loadProfileGifts(request, null);
+    if (window.resumePendingGiftShare) await window.resumePendingGiftShare();
   } catch (error) {
     if (request === profileUI.request) profileStatus(error.message);
   }

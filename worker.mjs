@@ -53,6 +53,8 @@ async function createGift(request, env, inviteOnly = false) {
   if (origin !== new URL(request.url).origin && !(inviteOnly && isLocalPreview(origin))) {
     return json({ error: "Open DilSeCanvas to share a gift." }, 403);
   }
+  const owner = await sessionProfile(request, env);
+  if (!owner) return json({ error: "Sign in or create an account before generating a gift link." }, 401);
   if (request.headers.get("Content-Type")?.split(";")[0] !== "application/json") {
     return json({ error: "Expected a JSON gift." }, 415);
   }
@@ -96,12 +98,9 @@ async function createGift(request, env, inviteOnly = false) {
       .bind(id, key, bytes));
   }
   const path = "/share/" + id;
-  const owner = origin === new URL(request.url).origin ? await sessionProfile(request, env) : null;
-  if (owner) {
-    const title = payload.title?.trim().slice(0, 120) || "A DilSeCanvas gift";
-    statements.push(env.DB.prepare("INSERT INTO profile_gifts (gift_id, profile_id, title, created_at, expires_at, share_path) VALUES (?, ?, ?, ?, ?, ?)")
-      .bind(id, owner.id, title, created, expires, path));
-  }
+  const title = payload.title?.trim().slice(0, 120) || "A DilSeCanvas gift";
+  statements.push(env.DB.prepare("INSERT INTO profile_gifts (gift_id, profile_id, title, created_at, expires_at, share_path) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(id, owner.id, title, created, expires, path));
   await env.DB.batch(statements);
   return json({ id, expires, path }, 201);
 }

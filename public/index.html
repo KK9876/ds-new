@@ -410,6 +410,10 @@ footer{margin-top:70px;border-top:1px solid var(--line);padding:30px 20px 44px}
 .dialog-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;border-bottom:1px solid var(--line);background:var(--surface)}
 .dialog-top h3{font-size:1.45rem}
 .x-btn{border:1px solid var(--line);background:var(--surface);border-radius:99px;width:40px;height:40px;font-size:1.6rem;font-weight:800;line-height:1;color:var(--plum);flex-shrink:0}
+.share-auth-dialog{max-width:520px;margin:min(12vh,100px) auto 0;background:var(--bg);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:30px;text-align:center}
+.share-auth-dialog h3{font-size:1.6rem;margin:0 0 10px}
+.share-auth-dialog p{color:var(--muted);margin:0 auto 18px;max-width:42ch}
+.share-auth-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .studio-grid{display:grid;grid-template-columns:400px 1fr}
 .studio-review .studio-grid{grid-template-columns:1fr;justify-items:center}.studio-review .studio-form{display:none}.studio-review .studio-preview{width:100%;padding:28px 22px 34px}.studio-review .preview-phone{width:min(440px,88vw);min-height:500px}.studio-edit{display:none}.studio-review .studio-edit{display:inline-flex}
 .studio-form{padding:22px;border-right:1px dashed var(--line)}
@@ -3584,7 +3588,7 @@ body.game-playing #gameStage .stage-head,.game-playing #gameStage .pg-wrap{width
     <h1 id="profileTitle">Your profile</h1>
     <p class="profile-status" id="profileStatus" role="status"></p>
     <div class="profile-card profile-auth" id="profileAuth" hidden>
-      <h2>Sign up</h2>
+      <h2>Sign in or create an account</h2>
       <form id="profileForm">
         <div class="field-row">
           <div class="field"><label for="profileFirst">First name</label><input id="profileFirst" maxlength="60" autocomplete="given-name" required /></div>
@@ -3592,7 +3596,7 @@ body.game-playing #gameStage .stage-head,.game-playing #gameStage .pg-wrap{width
         </div>
         <div class="field"><label for="profileEmail">Email address</label><input id="profileEmail" type="email" maxlength="254" autocomplete="email" required /></div>
         <div class="field"><label for="profilePhone">Phone number (optional)</label><input id="profilePhone" type="tel" maxlength="30" autocomplete="tel" /></div>
-        <button type="submit" class="btn btn-coral" id="profileSend">Sign up</button>
+        <button type="submit" class="btn btn-coral" id="profileSend">Create account</button>
       </form>
       <div class="profile-divider" aria-hidden="true">or</div>
       <a class="btn btn-ghost" id="profileGoogle" href="/api/auth/google">Continue with Google</a>
@@ -4315,6 +4319,16 @@ body.game-playing #gameStage .stage-head,.game-playing #gameStage .pg-wrap{width
       <div class="share-opt"><b>Copy message</b><p>Just the words, for a caption or a message alongside the code.</p><button class="btn btn-ghost btn-sm" id="msgShareBtn" type="button">Copy message</button></div>
     </div>
     <p class="expiry-note" id="expiryNote">This gift link and code work for 10 days.</p>
+  </div>
+</div>
+<div class="overlay" id="shareAuthOverlay" role="dialog" aria-modal="true" aria-labelledby="shareAuthTitle" aria-describedby="shareAuthCopy">
+  <div class="share-auth-dialog">
+    <h3 id="shareAuthTitle">Sign in to create your gift link</h3>
+    <p id="shareAuthCopy">Your gift is ready. Sign in or create an account to generate its shareable link. No link has been created yet.</p>
+    <div class="share-auth-actions">
+      <button class="btn btn-coral" id="shareAuthContinue" type="button">Sign in or create account</button>
+      <button class="btn btn-ghost" id="shareAuthCancel" type="button">Keep editing</button>
+    </div>
   </div>
 </div>
 <div class="overlay" id="expiredOverlay" role="dialog" aria-modal="true" aria-labelledby="expiredTitle">
@@ -12036,6 +12050,33 @@ function openGiftCode(text){
   return applyIncomingGift(payload);
 }
 var savingGift=false;
+var pendingGiftShareKey="dilsecanvas.pendingGiftShare";
+async function savePendingGiftShare(gift, photos){
+  try{
+    var compactPhotos=Object.create(null);
+    for(var entry of Object.entries(photos||{})) compactPhotos[entry[0]]="data:image/jpeg;base64,"+await compressHostedPhoto(entry[1]);
+    sessionStorage.setItem(pendingGiftShareKey,JSON.stringify({gift:gift,photos:compactPhotos}));
+    return true;
+  }
+  catch(error){ toast("Could not save this gift for sign-in. Remove or replace a photo and try again."); return false; }
+}
+function clearPendingGiftShare(){ try{ sessionStorage.removeItem(pendingGiftShareKey); }catch(error){} }
+function closeShareAuth(keepGift){
+  $("#shareAuthOverlay").classList.remove("open");
+  document.body.style.overflow="";
+  if(!keepGift) clearPendingGiftShare();
+  if(shareReturnFocus&&shareReturnFocus.focus) shareReturnFocus.focus();
+}
+window.resumePendingGiftShare=async function(){
+  var pending;
+  try{ pending=JSON.parse(sessionStorage.getItem(pendingGiftShareKey)||"null"); }catch(error){ clearPendingGiftShare(); return; }
+  if(!pending||!pending.gift){ return false; }
+  clearPendingGiftShare();
+  goHome();
+  await new Promise(function(resolve){ setTimeout(resolve,0); });
+  requestShare(pending.gift,pending.photos||{});
+  return true;
+};
 async function requestShare(payload, photoSources){
   if(savingGift) return;
   if(location.protocol==="file:"){
@@ -12048,11 +12089,24 @@ async function requestShare(payload, photoSources){
   var shareButtons=["studioShare","miniShareBtn","invShare","scShare","musShare"].map(function(id){ return document.getElementById(id); });
   var disabled=shareButtons.map(function(button){ return button.disabled; });
   shareButtons.forEach(function(button){ button.disabled=true; });
-  toast("Preparing your gift link…");
+  toast("Checking your account…");
   try{
     var photos=photoSources|| (gift.kind==="gift" ? Object.assign({},fieldPhotos) : {});
     if(!photoSources && gift.kind==="gift" && photoDataURL && photoDataURL!==photos.to) photos.cover=photoDataURL;
     if(gift.kind==="invite" && invitePhotoDataURL) photos.cover=invitePhotoDataURL;
+    var profileResponse=await fetch("/api/profile",{cache:"no-store",credentials:"same-origin"});
+    if(!profileResponse.ok) throw new Error("Sign-in is unavailable right now. Please try again.");
+    var profileResult=await profileResponse.json();
+    if(!profileResult.profile){
+      toast("Keeping your finished gift ready…");
+      if(await savePendingGiftShare(gift,photos)){
+        $("#shareAuthOverlay").classList.add("open");
+        document.body.style.overflow="hidden";
+        $("#shareAuthContinue").focus();
+      }
+      return;
+    }
+    toast("Preparing your gift link…");
     var publishFromPreview=gift.kind==="invite" && ["localhost","127.0.0.1","[::1]"].includes(location.hostname);
     var shareOrigin=publishFromPreview?"https://dilsecanvas-prod.dilsecanvas.workers.dev":location.origin;
     var saved=await saveHostedGift(gift, photos, publishFromPreview?shareOrigin+"/api/invites":"/api/gifts");
@@ -12316,6 +12370,12 @@ $("#giftCodeEntry").addEventListener("keydown", function(e){ if(e.key==="Enter")
 
 /* share button wiring */
 $("#studioShare").addEventListener("click", function(){ requestShare(currentSharePayload()); });
+$("#shareAuthContinue").addEventListener("click",function(){
+  $("#shareAuthOverlay").classList.remove("open"); document.body.style.overflow="";
+  location.hash="#/profile";
+});
+$("#shareAuthCancel").addEventListener("click",function(){ closeShareAuth(false); });
+$("#shareAuthOverlay").addEventListener("click",function(e){ if(e.target.id==="shareAuthOverlay") closeShareAuth(false); });
 $("#letPdf").addEventListener("click", function(){ requestLetterPdf(); });
 $("#miniShareBtn").addEventListener("click", function(){
   if(!activeMini){ toast("Pick a mini gift first."); return; }
@@ -12333,8 +12393,9 @@ document.addEventListener("keydown",function(e){
   var overlays=Array.from(document.querySelectorAll(".overlay.open"));
   var active=overlays[overlays.length-1]; if(!active) return;
   if(e.key==="Escape"){
-    if(["shareOverlay","draftsOverlay","studioOverlay"].includes(active.id)){ e.preventDefault(); e.stopImmediatePropagation(); }
+    if(["shareOverlay","shareAuthOverlay","draftsOverlay","studioOverlay"].includes(active.id)){ e.preventDefault(); e.stopImmediatePropagation(); }
     if(active.id==="shareOverlay") closeShare();
+    else if(active.id==="shareAuthOverlay") closeShareAuth(false);
     else if(active.id==="draftsOverlay") closeDrafts();
     else if(active.id==="studioOverlay") closeStudio();
     return;
