@@ -107,7 +107,7 @@ async function issueSession(request, env, id, writes = []) {
 }
 
 function validPassword(password) {
-  return typeof password === "string" && password.length >= 15 && password.length <= 128;
+  return typeof password === "string" && password.length >= 8 && password.length <= 128;
 }
 
 async function derivePassword(password, salt) {
@@ -158,11 +158,14 @@ async function signup(request, env) {
   const first = field(input?.firstName, 60);
   const last = field(input?.lastName, 60);
   const phone = field(input?.phone, 30);
-  if (!emailPattern.test(email) || email.length > 254 || !first || !last || first.length > 60 || last.length > 60 ||
+  if (!emailPattern.test(email) || email.length > 254 || !email.endsWith(".com") || email.split("@")[1].length <= 4) {
+    return json({ error: "Enter an email in the format name@example.com." }, 400);
+  }
+  if (!first || !last || first.length > 60 || last.length > 60 ||
       (phone && !/^\+?[\d ()-]{5,30}$/.test(phone))) {
     return json({ error: "Check your name, email address, and optional phone number." }, 400);
   }
-  if (!validPassword(input.password)) return json({ error: "Use a password with 15 to 128 characters." }, 400);
+  if (!validPassword(input.password)) return json({ error: "Use a password with 8 to 128 characters." }, 400);
   if (!await authAttempt(request, env, "signup")) return rateError();
   const now = Date.now();
   const salt = token();
