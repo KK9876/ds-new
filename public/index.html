@@ -5801,13 +5801,16 @@ $("#wizNext").addEventListener("click", function(){
     requestShare(currentSharePayload(), undefined, function(){
       if(currentTemplate!==template || wizardState.mode!==mode || wizardState.idx!==step ||
          !$("#studioOverlay").classList.contains("open")) return;
-      $("#studioOverlay").classList.add("studio-review");
-      updateStudioPreview();
-      $("#studioPreviewHint").textContent="Only the details and moments you filled in will appear inside the gift.";
-      $("#studioEditBtn").focus();
+      showStudioReview();
     });
   }
 });
+function showStudioReview(){
+  $("#studioOverlay").classList.add("studio-review");
+  updateStudioPreview();
+  $("#studioPreviewHint").textContent="Only the details and moments you filled in will appear inside the gift.";
+  $("#studioEditBtn").focus();
+}
 $("#studioEditBtn").addEventListener("click",function(){
   $("#studioOverlay").classList.remove("studio-review");
   $("#studioPreviewHint").textContent="Only the details you filled in will appear inside the gift.";
@@ -12106,11 +12109,11 @@ function openGiftCode(text){
 }
 var savingGift=false;
 var pendingGiftShareKey="dilsecanvas.pendingGiftShare";
-async function savePendingGiftShare(gift, photos){
+async function savePendingGiftShare(gift, photos, review){
   try{
     var compactPhotos=Object.create(null);
     for(var entry of Object.entries(photos||{})) compactPhotos[entry[0]]="data:image/jpeg;base64,"+await compressHostedPhoto(entry[1]);
-    sessionStorage.setItem(pendingGiftShareKey,JSON.stringify({gift:gift,photos:compactPhotos}));
+    sessionStorage.setItem(pendingGiftShareKey,JSON.stringify({gift:gift,photos:compactPhotos,review:review}));
     return true;
   }
   catch(error){ toast("Could not save this gift for sign-in. Remove or replace a photo and try again."); return false; }
@@ -12128,6 +12131,11 @@ window.resumePendingGiftShare=async function(){
   try{ pending=JSON.parse(sessionStorage.getItem(pendingGiftShareKey)||"null"); }catch(error){ clearPendingGiftShare(); return; }
   if(!pending||!pending.gift){ return false; }
   clearPendingGiftShare();
+  if(pending.review){
+    syncHash("#/make/gifts");
+    applyRoute("#/make/gifts");
+    return applyIncomingGift(Object.assign({},pending.gift,{photos:pending.photos}),true,pending.review);
+  }
   goHome();
   await new Promise(function(resolve){ setTimeout(resolve,0); });
   requestShare(pending.gift,pending.photos||{});
@@ -12140,6 +12148,7 @@ async function requestShare(payload, photoSources, onSignedIn){
     return;
   }
   var gift=JSON.parse(JSON.stringify(payload||currentSharePayload()));
+  var review=onSignedIn ? {templateId:currentTemplate.id,mode:wizardState.mode} : null;
   shareReturnFocus=document.activeElement;
   savingGift=true;
   var shareButtons=["studioShare","miniShareBtn","invShare","scShare","musShare"].map(function(id){ return document.getElementById(id); });
@@ -12155,7 +12164,7 @@ async function requestShare(payload, photoSources, onSignedIn){
     var profileResult=await profileResponse.json();
     if(!profileResult.profile){
       toast("Keeping your finished gift ready…");
-      if(await savePendingGiftShare(gift,photos)){
+      if(await savePendingGiftShare(gift,photos,review)){
         $("#shareAuthOverlay").classList.add("open");
         document.body.style.overflow="hidden";
         $("#shareAuthContinue").focus();
@@ -12349,7 +12358,7 @@ function parseGiftFromHash(){
   }
   return null;
 }
-function applyIncomingGift(payload, offline){
+function applyIncomingGift(payload, offline, review){
   if(!payload || (!offline && !payload.exp)) return false;
   if(!offline && payload.exp < Date.now()){
     $("#expiredDetail").textContent=(payload.title||"This gift")+" for "+(payload.to||"someone")+" expired on "+fmtExpiry(payload.exp)+".";
@@ -12361,7 +12370,7 @@ function applyIncomingGift(payload, offline){
     openMuseumTour(payload,offline);
     return true;
   }
-  if(payload.kind==="mini"){
+  if(payload.kind==="mini" && !review){
     var m=MINIS.filter(function(x){ return x.id===payload.id; })[0];
     if(m){
       setView("minis");
@@ -12392,7 +12401,11 @@ function applyIncomingGift(payload, offline){
     jumpTop();
     return true;
   }
-  var tpl=allTemplates().filter(function(x){ return x.id===payload.id; })[0]||TEMPLATES[0];
+  var templateId=review ? review.templateId : payload.id;
+  var tpl=allTemplates().find(function(x){ return x.id===templateId; });
+  if(review && !tpl) return false;
+  tpl=tpl||TEMPLATES[0];
+  if(review) openStudio(templateId);
   studioData.to=payload.to||"you"; studioData.from=payload.from||"someone who cares";
   studioData.msg=payload.msg||""; studioData.memory=payload.memory||"";
   studioData.date=payload.date||""; studioData.theme=Object.keys(THEMES).includes(payload.theme)?payload.theme:"rose";
@@ -12414,6 +12427,12 @@ function applyIncomingGift(payload, offline){
     if(/^\/api\/gifts\/[0-9a-f-]{36}\/photos\/[a-zA-Z][a-zA-Z0-9_-]{0,31}$/.test(path)) fieldPhotos[key]=path;
   });
   photoDataURL=fieldPhotos.cover||fieldPhotos.to||null;
+  if(review){
+    fieldPhotosById[tpl.id]=fieldPhotos;
+    setStudioMode(review.mode);
+    showStudioReview();
+    return true;
+  }
   $("#giftBannerText").textContent="A gift for "+(payload.to||"you")+" — "+(payload.title||tpl.t)+", from "+(payload.from||"someone")+ ".";
   $("#giftBanner").classList.add("show");
   openPlayer();
