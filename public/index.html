@@ -415,8 +415,11 @@ footer{margin-top:70px;border-top:1px solid var(--line);padding:30px 20px 44px}
 .share-auth-dialog p{color:var(--muted);margin:0 auto 18px;max-width:42ch}
 .share-auth-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .studio-grid{display:grid;grid-template-columns:400px 1fr}
+#studioOverlay:not(.studio-review) #pvFoot,
+#studioOverlay:not(.studio-review) #studioPreviewHint,
+#studioOverlay:not(.studio-review) .studio-actions{display:none}
 .studio-review .studio-grid{grid-template-columns:1fr;justify-items:center}.studio-review .studio-form{display:none}.studio-review .studio-preview{width:100%;padding:28px 22px 34px}.studio-review .preview-phone{width:min(440px,88vw);min-height:500px}.studio-edit{display:none}.studio-review .studio-edit{display:inline-flex}
-.studio-form{padding:22px;border-right:1px dashed var(--line)}
+.studio-form{padding:22px}
 .studio-preview{padding:22px;display:flex;flex-direction:column;align-items:center;gap:14px;background:var(--surface2)}
 .theme-row{display:flex;gap:8px;flex-wrap:wrap}
 .theme-swatch{border:2px solid var(--line);border-radius:99px;padding:7px 13px;font-weight:700;font-size:.84rem;background:var(--surface)}
@@ -3531,6 +3534,59 @@ body.game-playing #gameStage .stage-head,.game-playing #gameStage .pg-wrap{width
   .birthday-plush-box.open .bp-bear,.birthday-present.open .kw-present-heart { animation:none;opacity:1;transform:translateY(-40%); }
 }
 </style>
+<style>
+@media (max-width: 819px) {
+  .studio-grid { grid-template-columns: minmax(0, 1fr); }
+  .studio-form, .studio-preview, .stage-head > *, .field-row > * { min-width: 0; }
+  .studio-preview .preview-phone { max-width: 100%; }
+  .link-box, .gift-link-box { flex-wrap: wrap; }
+  .link-box input, .gift-link-box input { min-width: 0; }
+  #playerOverlay .player-stage {
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+  }
+  #playerOverlay .player-foot, #playerOverlay .dialog-top {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+}
+@media (pointer: coarse) and (max-height: 500px) {
+  #playerOverlay .dialog-top h3 { font-size: 1.05rem; }
+  #playerOverlay .player-foot .btn { padding-block: 8px; }
+}
+</style>
+<style>
+/* The playable gift uses the viewport on every device. */
+#playerOverlay .gift-shell { padding: 0; gap: 0; }
+#playerOverlay :is(.gift-shell-head, .gift-shell-cap),
+#playerOverlay #playerCard::before { display: none; }
+#playerOverlay #playerScaleBox { flex: 1 1 auto; width: 100%; height: 100%; }
+#playerOverlay #playerCard {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+#playerOverlay #playerCard .dialog-top {
+  padding-top: calc(10px + env(safe-area-inset-top));
+}
+</style>
+<style>
+#playerOverlay .player-finale-actions { flex-wrap: wrap; }
+#playerOverlay .player-finale-actions .btn { flex: 1 1 auto; }
+#playerOverlay .player-finale-actions .btn:first-child { flex: 0 0 auto; min-width: 44px; }
+</style>
+<style>
+/* Keep uploaded photos inside their frames without cropping the image. */
+:is(#playerStage, #studioPhone, #miniPhone, #runawayStage)
+  :is(.pv-photo, .bk-photo, .bk-userphoto, .bk-bookpic, .bk-frompic,
+      img[src^="data:image/"], img[src*="/api/gifts/"][src*="/photos/"]) {
+  object-fit: contain;
+  max-width: 100%;
+}
+.sb-portrait .sbp-area { aspect-ratio: 380 / 520; }
+</style>
 </head>
 
 <body data-view="home">
@@ -4235,7 +4291,7 @@ body.game-playing #gameStage .stage-head,.game-playing #gameStage .pg-wrap{width
         <p style="color:var(--muted);font-size:.86rem;margin-top:14px">Only what you write here appears in the gift — nothing else is added to it.</p>
       </div>
       <div class="studio-preview">
-        <p class="eyebrow" id="studioPreviewLabel">Live preview · the cover they will see first</p>
+        <p class="eyebrow" id="studioPreviewLabel">Your gift cover</p>
         <button class="btn btn-ghost btn-sm studio-edit" id="studioEditBtn" type="button">← Edit gift details</button>
         <div class="preview-phone" id="studioPhone">
           <div class="pv-cover" id="pvCover">
@@ -4245,18 +4301,15 @@ body.game-playing #gameStage .stage-head,.game-playing #gameStage .pg-wrap{width
             <p id="pvSub">For Aanya, from Aarav</p>
             <p id="pvMsg" style="font-size:.88rem"></p>
           </div>
-          <div class="pv-foot" id="pvFoot">Tap to open →</div>
+          <button class="pv-foot" id="pvFoot" type="button">Tap to open →</button>
         </div>
         <p id="studioPreviewHint" style="color:var(--muted);font-size:.88rem;text-align:center;max-width:340px">Only the details you filled in will appear inside the gift.</p>
       </div>
     </div>
     <div class="studio-actions">
-      <button class="btn btn-ghost" id="saveDraftBtn" type="button">Save draft</button>
-      <button class="btn btn-ghost" id="openDraftsBtn" type="button">My drafts</button>
       <button class="btn btn-coral" id="studioOpen" type="button">Open the gift →</button>
       <button class="btn btn-dark" id="studioShare" type="button">Share gift ↗</button>
       <button class="btn btn-ghost" id="studioDownload" type="button">Download gift file ↓</button>
-      <button class="btn btn-ghost" id="studioCopy" type="button">Copy gift message</button>
     </div>
   </div>
 </div>
@@ -5502,7 +5555,6 @@ function updateStudioPreview(){
   var wrap=$("#pvPhotoWrap");
   if(photoDataURL){ wrap.innerHTML='<img class="pv-photo" src="'+photoDataURL+'" alt="Your chosen photo" />'; }
   else{ wrap.innerHTML='<div class="pv-initials">'+esc((studioData.to||"A").charAt(0).toUpperCase())+'</div>'; }
-  $("#pvFoot").textContent="Tap to open →";
 }
 /* One question at a time. The wizard's steps are the gift's own
    questions (fieldsFor), plus a final finishing-touches step. */
@@ -5721,14 +5773,13 @@ $("#wizNext").addEventListener("click", function(){
   if(wizardState.idx<steps.length-1){ wizardState.idx++; renderWizardStep(); }
   else{
     $("#studioOverlay").classList.add("studio-review");
-    $("#studioPreviewLabel").textContent="Your gift cover";
+    updateStudioPreview();
     $("#studioPreviewHint").textContent="Only the details and moments you filled in will appear inside the gift.";
     $("#studioEditBtn").focus();
   }
 });
 $("#studioEditBtn").addEventListener("click",function(){
   $("#studioOverlay").classList.remove("studio-review");
-  $("#studioPreviewLabel").textContent="Live preview · the cover they will see first";
   $("#studioPreviewHint").textContent="Only the details you filled in will appear inside the gift.";
   wizardState.idx=0;
   renderWizardStep();
@@ -5736,7 +5787,6 @@ $("#studioEditBtn").addEventListener("click",function(){
 function openStudio(id,custom){
   studioReturnFocus=document.activeElement;
   $("#studioOverlay").classList.remove("studio-review");
-  $("#studioPreviewLabel").textContent="Live preview · the cover they will see first";
   $("#studioPreviewHint").textContent="Only the details you filled in will appear inside the gift.";
   currentTemplate=allTemplates().filter(function(t){ return t.id===id; })[0];
   if(!currentTemplate) return;
@@ -5802,9 +5852,7 @@ function renderDrafts(){
   }).join("");
 }
 function showDrafts(){ renderDrafts(); $("#draftsOverlay").classList.add("open"); $("#draftsClose").focus(); }
-function closeDrafts(){ $("#draftsOverlay").classList.remove("open"); $("#openDraftsBtn").focus(); }
-$("#saveDraftBtn").addEventListener("click",function(){ persistDraft(true); });
-$("#openDraftsBtn").addEventListener("click",showDrafts);
+function closeDrafts(){ $("#draftsOverlay").classList.remove("open"); $("#studioClose").focus(); }
 $("#draftsClose").addEventListener("click",closeDrafts);
 $("#draftsOverlay").addEventListener("click",function(e){if(e.target.id==="draftsOverlay") closeDrafts();});
 $("#draftsList").addEventListener("click",function(e){
@@ -5821,7 +5869,6 @@ $("#draftsList").addEventListener("click",function(e){
   } else if(remove){ var i=Number(remove.dataset.deleteDraft), drafts=readDrafts(); drafts.splice(i,1); localStorage.setItem(DRAFTS_KEY,JSON.stringify(drafts)); renderDrafts(); }
 });
 $("#studioClose").addEventListener("click", closeStudio);
-$("#studioCopy").addEventListener("click", function(){ copyText(giftMessageText(), "Gift message copied."); });
 $("#studioDownload").addEventListener("click", function(){
   savePlayableGift(currentSharePayload(), this);
 });
@@ -5865,6 +5912,7 @@ async function savePlayableGift(payload, button, artwork, photos){
   }
 }
 $("#studioOpen").addEventListener("click", openPlayer);
+$("#pvFoot").addEventListener("click", openPlayer);
 function giftMessageText(){
   var d=studioData, t=currentTemplate;
   var lines=["For "+(d.to||"you")+" — "+(t?t.t:"A little gift")+".", ""];
@@ -6356,8 +6404,10 @@ function sbFit(stage){
   if(!outer||!box) return;
   var w=outer.clientWidth||stage.clientWidth||780;
   var s=Math.min(1, w/792);
-  box.style.transform="scale("+s+")";
-  outer.style.height=Math.round(584*s)+"px";
+  var transform="scale("+s+")";
+  var height=Math.ceil(584*s)+"px";
+  if(box.style.transform!==transform) box.style.transform=transform;
+  if(outer.style.height!==height) outer.style.height=height;
 }
 function initStoryBook(stage, pages, useSt, opts){
   sbFit(stage);
@@ -10316,20 +10366,7 @@ function fitPlayerFrame(){
   if(box.style.height) box.style.height="";
 }
 window.addEventListener("resize", fitPlayerFrame);
-/* Fit the whole step on the one screen — and fill the screen with
-   it. The step's content is wrapped in .stage-fit and scaled as ONE
-   piece. BIGGER than the stage: scale DOWN until everything —
-   scene, note, the whole message — is visible at once; never
-   scrolled, never clipped. SMALLER than the stage (a cake, an
-   envelope, a short message floating in a tall frame): lay the
-   step out NARROWER by the same factor and scale it UP around its
-   centre, so it fills the stage's width and most of its height,
-   large and readable. Text reflows at the narrower width and is
-   re-measured before the scale is chosen, so no line can ever be
-   pushed past an edge. Sizes are measured from the children's own
-   layout boxes (offsetTop/Left/Width/Height), which neither the
-   wrap's transform nor a height set by an earlier fit can distort,
-   and every write is guarded so a settled step is left untouched. */
+/* Measure the scene at its layout size, independent of its visual scale. */
 function measureStep(wrap){
   var kids=wrap.children, top=null, left=null, bottom=0, right=0, n=0, i, c, t, l;
   for(i=0;i<kids.length;i++){
@@ -10356,53 +10393,19 @@ function fitStage(){
     while(stage.firstChild) wrap.appendChild(stage.firstChild);
     stage.appendChild(wrap);
   }
-  var availH=stage.clientHeight-10, availW=stage.clientWidth-14;
+  var padding=getComputedStyle(stage);
+  var availH=stage.clientHeight-parseFloat(padding.paddingTop)-parseFloat(padding.paddingBottom);
+  var availW=stage.clientWidth-parseFloat(padding.paddingLeft)-parseFloat(padding.paddingRight);
   if(availH<40 || availW<40) return;
-  var m=measureStep(wrap);
-  var natH=m?m.h:wrap.scrollHeight, natW=m?m.w:wrap.scrollWidth;
-  if(!natH || !natW) return;
-  var k=Math.min(availH/natH, availW/natW);
-  if(availH/natH>1.03 && !wrap.style.width && !wrap._fillTried && !wrap.querySelector(".sb-portrait,canvas")){
-    /* Shorter than the stage — the fill decision is made on the
-       height slack alone, because a step's fluid blocks (a heading,
-       a hint) always span the full width and would otherwise veto
-       the fill no matter how small the scene itself is. Pin the
-       wrap narrower by the fill factor and measure again at that
-       width — text has reflowed, fixed scenes have kept their
-       size — then scale up by what still fits on both axes. The
-       Story Book sizes its pages from the stage in its own script,
-       so its steps are never re-laid-out here. */
-    var saveH=natH, saveW=natW;
-    wrap.style.width=Math.round(availW/Math.min(availH/natH,1.85))+"px";
-    m=measureStep(wrap);
-    natH=m?m.h:wrap.scrollHeight; natW=m?m.w:wrap.scrollWidth;
-    if(!natH || !natW){ wrap.style.width=""; return; }
-    k=Math.min(availH/natH, availW/natW);
-    if(k<=1.03){
-      /* The narrower layout gained nothing — the step's own blocks
-         reflowed taller by as much as the scale would have added —
-         so undo the pin and leave the step at its natural size
-         rather than narrower than it was drawn. The wrap remembers
-         the attempt, so it is never retried for this step. */
-      wrap._fillTried=true;
-      wrap.style.width="";
-      natH=saveH; natW=saveW;
-      k=Math.min(availH/natH, availW/natW);
-    }
-  }
-  if(k>1.85) k=1.85;
-  if(k<0.35) k=0.35;
-  var targetT="", targetH="", targetO="";
-  if(k>1.03){
-    /* Fill: grow around the centre, so the enlarged step stays
-       centred in the stage and inside it on every side. The wrap's
-       layout height is left alone — with a centre origin the
-       visual size is what matters, and the layout size the stage
-       centres is unchanged, so re-measuring stays stable. */
-    targetT="scale("+k+")"; targetO="center center";
-  } else if(k<0.995){
-    targetT="scale("+k+")"; targetH=Math.round(natH*k)+"px";
-  }
+  // Fit the book's own canvas before measuring the enclosing scene.
+  // Keep the scene's layout width stable so nested artwork cannot get cropped.
+  sbFit(stage);
+  var measured=measureStep(wrap);
+  if(!measured || !measured.h || !measured.w) return;
+  var scale=Math.min(1, availH/measured.h, availW/measured.w);
+  var targetT=scale<1?"scale("+scale+")":"";
+  var targetH=scale<1?Math.floor(measured.h*scale)+"px":"";
+  var targetO="top center";
   if(wrap.style.transform!==targetT) wrap.style.transform=targetT;
   if(wrap.style.height!==targetH) wrap.style.height=targetH;
   if(wrap.style.transformOrigin!==targetO) wrap.style.transformOrigin=targetO;
@@ -10442,13 +10445,25 @@ function playerNav(){
      book's last page (the book renderer marks the step done then). */
   if(st.type==="flow" && st.flow==="book" && currentTemplate && currentTemplate.id==="storybook" && !playerState.stepDone[playerState.idx]){ return; }
   if(st.type==="finale"){
-    /* The gift ends as a gift: a reply interaction and a replay.
-       No share/download buttons inside the gift itself — the sender
-       shares from the studio, before the reader ever sees it. */
-    var row=document.createElement("div"); row.className="row";
-    var reply=document.createElement("button"); reply.className="btn btn-coral"; reply.type="button"; reply.textContent="♥ Send a little love back";
-    reply.addEventListener("click", function(){ confetti(90); reply.textContent="♥ Sent with love ♥"; });
+    var row=document.createElement("div"); row.className="row player-finale-actions";
+    var reply=document.createElement("button");
+    reply.className="btn btn-coral"; reply.type="button"; reply.textContent="♥";
+    reply.setAttribute("aria-label","Send a little love back");
+    reply.addEventListener("click", function(){ confetti(90); });
     row.appendChild(reply);
+    var share=document.createElement("button");
+    share.className="btn btn-dark"; share.type="button"; share.textContent="Share ↗";
+    share.addEventListener("click", function(){
+      var hosted=playerState.hostedGift;
+      if(hosted){
+        shareReturnFocus=share;
+        pendingShare=hosted.payload;
+        openShare(hosted.payload,hosted.saved,location.origin);
+      } else {
+        requestShare(currentSharePayload());
+      }
+    });
+    row.appendChild(share);
     var again=document.createElement("button"); again.className="btn btn-ghost"; again.type="button"; again.textContent="↺ Open it again";
     again.addEventListener("click", function(){ playerState.idx=0; playerState.gameDone=false; playerState.stepDone={}; renderPlayerDots(); renderPlayerStep(); });
     row.appendChild(again);
@@ -11235,13 +11250,22 @@ function updateMiniMessage(){
   }
   if(closing) closing.textContent="That is the whole gift — short, sweet, and all for "+miniNames().to+". ♥";
 }
+function addMiniShare(actions){
+  if(window.offlineGift) return;
+  var share=document.createElement("button");
+  share.className="btn btn-dark";
+  share.type="button";
+  share.textContent="Share ↗";
+  share.addEventListener("click",function(){ shareMiniGift(); });
+  actions.appendChild(share);
+}
 function renderMiniStep(played){
   var body=$("#mpBody"), acts=$("#mpActions"); acts.innerHTML="";
   var m=activeMini;
   if(!m) return;
   if(miniConfettiTimer){ clearTimeout(miniConfettiTimer); miniConfettiTimer=null; }
-  if(m.kind==="scratch"){ renderScratchMini(body, acts); return; }
-  if(m.kind==="torch"){ renderTorchMini(body, acts); return; }
+  if(m.kind==="scratch"){ renderScratchMini(body, acts); addMiniShare(acts); return; }
+  if(m.kind==="torch"){ renderTorchMini(body, acts); addMiniShare(acts); return; }
   var beat=miniIdx-1, final=miniIdx===m.steps.length;
   var duration=played && !reduceMotion ? miniStepMs(m, beat) : 0;
   var sceneClass=played ? "" : (final ? "mini-settled" : "mini-idle");
@@ -11273,6 +11297,7 @@ function renderMiniStep(played){
     }else advance();
   });
   if(!choosingPlan) acts.appendChild(next);
+  if(final) addMiniShare(acts);
   var controls=choosingPlan ? [] : [next];
   body.querySelectorAll("[data-recharge-plan]").forEach(function(button){
     button.addEventListener("click",function(){
@@ -12064,6 +12089,7 @@ function clearPendingGiftShare(){ try{ sessionStorage.removeItem(pendingGiftShar
 function closeShareAuth(keepGift){
   $("#shareAuthOverlay").classList.remove("open");
   document.body.style.overflow="";
+  if($("#playerOverlay").classList.contains("open")) document.body.style.overflow="hidden";
   if(!keepGift) clearPendingGiftShare();
   if(shareReturnFocus&&shareReturnFocus.focus) shareReturnFocus.focus();
 }
@@ -12158,11 +12184,14 @@ async function openHostedGift(id, expectedHash){
     var gift=await response.json();
     if(expectedHash && location.hash!==expectedHash) return;
     if(!applyIncomingGift(gift)) throw new Error("Gift unavailable");
+    if(gift.kind==="gift" && $("#playerOverlay").classList.contains("open")){
+      playerState.hostedGift={payload:gift,saved:{id:id,path:"/share/"+id,expires:gift.exp}};
+    }
   }catch(error){
     toast("Couldn’t open this gift. Please try again.");
   }
 }
-function closeShare(){ $("#shareOverlay").classList.remove("open"); document.body.style.overflow=""; if(shareReturnFocus&&shareReturnFocus.focus) shareReturnFocus.focus(); }
+function closeShare(){ $("#shareOverlay").classList.remove("open"); document.body.style.overflow=$("#playerOverlay").classList.contains("open")?"hidden":""; if(shareReturnFocus&&shareReturnFocus.focus) shareReturnFocus.focus(); }
 $("#shareClose").addEventListener("click", closeShare);
 $("#nativeShareBtn").addEventListener("click",async function(){
   if(typeof navigator.share!=="function") return;
@@ -12372,16 +12401,18 @@ $("#giftCodeEntry").addEventListener("keydown", function(e){ if(e.key==="Enter")
 $("#studioShare").addEventListener("click", function(){ requestShare(currentSharePayload()); });
 $("#shareAuthContinue").addEventListener("click",function(){
   $("#shareAuthOverlay").classList.remove("open"); document.body.style.overflow="";
+  if($("#playerOverlay").classList.contains("open")) closePlayer();
   location.hash="#/profile";
 });
 $("#shareAuthCancel").addEventListener("click",function(){ closeShareAuth(false); });
 $("#shareAuthOverlay").addEventListener("click",function(e){ if(e.target.id==="shareAuthOverlay") closeShareAuth(false); });
 $("#letPdf").addEventListener("click", function(){ requestLetterPdf(); });
-$("#miniShareBtn").addEventListener("click", function(){
+function shareMiniGift(){
   if(!activeMini){ toast("Pick a mini gift first."); return; }
   var n=miniNames();
   requestShare({kind:"mini", id:activeMini.id, title:activeMini.t, to:n.to, from:n.from, msg:n.line, memory:n.extra, theme:"rose", exp:expiryDate()});
-});
+}
+$("#miniShareBtn").addEventListener("click", shareMiniGift);
 $("#invShare").addEventListener("click", function(){
   requestShare(inviteSharePayload());
 });
