@@ -4401,8 +4401,8 @@ button.x-btn, button.mini-close, button.pg-modal-close,
 </div>
 <div class="overlay" id="shareAuthOverlay" role="dialog" aria-modal="true" aria-labelledby="shareAuthTitle" aria-describedby="shareAuthCopy">
   <div class="share-auth-dialog">
-    <h3 id="shareAuthTitle">Sign in to create your gift link</h3>
-    <p id="shareAuthCopy">Your gift is ready. Sign in or create an account to generate its shareable link. No link has been created yet.</p>
+    <h3 id="shareAuthTitle">Sign in to finish your gift</h3>
+    <p id="shareAuthCopy">Sign in or create an account to open and share your finished gift.</p>
     <div class="share-auth-actions">
       <button class="btn btn-coral" id="shareAuthContinue" type="button">Sign in or create account</button>
       <button class="btn btn-ghost" id="shareAuthCancel" type="button">Keep editing</button>
@@ -5797,11 +5797,15 @@ $("#wizNext").addEventListener("click", function(){
   var steps=wizardSteps();
   if(wizardState.idx<steps.length-1){ wizardState.idx++; renderWizardStep(); }
   else{
-    $("#studioOverlay").classList.add("studio-review");
-    updateStudioPreview();
-    $("#studioPreviewHint").textContent="Only the details and moments you filled in will appear inside the gift.";
-    $("#studioEditBtn").focus();
-    if(location.protocol!=="file:") requestShare(currentSharePayload(), undefined, true);
+    var template=currentTemplate, mode=wizardState.mode, step=wizardState.idx;
+    requestShare(currentSharePayload(), undefined, function(){
+      if(currentTemplate!==template || wizardState.mode!==mode || wizardState.idx!==step ||
+         !$("#studioOverlay").classList.contains("open")) return;
+      $("#studioOverlay").classList.add("studio-review");
+      updateStudioPreview();
+      $("#studioPreviewHint").textContent="Only the details and moments you filled in will appear inside the gift.";
+      $("#studioEditBtn").focus();
+    });
   }
 });
 $("#studioEditBtn").addEventListener("click",function(){
@@ -12115,7 +12119,7 @@ function clearPendingGiftShare(){ try{ sessionStorage.removeItem(pendingGiftShar
 function closeShareAuth(keepGift){
   $("#shareAuthOverlay").classList.remove("open");
   document.body.style.overflow="";
-  if($("#playerOverlay").classList.contains("open")) document.body.style.overflow="hidden";
+  if(document.querySelector(".overlay.open")) document.body.style.overflow="hidden";
   if(!keepGift) clearPendingGiftShare();
   if(shareReturnFocus&&shareReturnFocus.focus) shareReturnFocus.focus();
 }
@@ -12129,7 +12133,7 @@ window.resumePendingGiftShare=async function(){
   requestShare(pending.gift,pending.photos||{});
   return true;
 };
-async function requestShare(payload, photoSources, promptOnly){
+async function requestShare(payload, photoSources, onSignedIn){
   if(savingGift) return;
   if(location.protocol==="file:"){
     toast("Open the hosted DilSeCanvas site to create a share link.");
@@ -12141,7 +12145,7 @@ async function requestShare(payload, photoSources, promptOnly){
   var shareButtons=["studioShare","miniShareBtn","invShare","scShare","musShare"].map(function(id){ return document.getElementById(id); });
   var disabled=shareButtons.map(function(button){ return button.disabled; });
   shareButtons.forEach(function(button){ button.disabled=true; });
-  if(!promptOnly) toast("Checking your account…");
+  if(!onSignedIn) toast("Checking your account…");
   try{
     var photos=photoSources|| (gift.kind==="gift" ? Object.assign({},fieldPhotos) : {});
     if(!photoSources && gift.kind==="gift" && photoDataURL && photoDataURL!==photos.to) photos.cover=photoDataURL;
@@ -12158,7 +12162,7 @@ async function requestShare(payload, photoSources, promptOnly){
       }
       return;
     }
-    if(promptOnly) return;
+    if(onSignedIn){ onSignedIn(); return; }
     toast("Preparing your gift link…");
     var publishFromPreview=gift.kind==="invite" && ["localhost","127.0.0.1","[::1]"].includes(location.hostname);
     var shareOrigin=publishFromPreview?"https://dilsecanvas-prod.dilsecanvas.workers.dev":location.origin;
@@ -12502,7 +12506,7 @@ function burstHearts(){
 /* ---------- overlay handling ---------- */
 $all(".overlay").forEach(function(ov){
   ov.addEventListener("click", function(e){
-    if(e.target===ov){ ov.classList.remove("open"); document.body.style.overflow=""; }
+    if(e.target===ov && ov.id!=="shareAuthOverlay"){ ov.classList.remove("open"); document.body.style.overflow=""; }
   });
 });
 document.addEventListener("keydown", function(e){
