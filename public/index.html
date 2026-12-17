@@ -526,7 +526,8 @@ body[data-view="admin"] .maker-section:not([data-genre="admin"]){display:none!im
 .profile-card [hidden],#profilePage [hidden]{display:none!important}
 .profile-auth{max-width:490px;margin:0 auto}
 .profile-auth h2{margin:0 0 16px;font-size:clamp(1.5rem,4vw,2rem)}
-.profile-auth form{display:grid;gap:12px}
+.profile-auth form:not([hidden]){display:grid;gap:12px}
+#profileAuthToggle{margin-top:12px}
 .profile-auth .field{min-width:0;margin:0}
 .profile-auth .field-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .profile-auth .btn{width:100%;justify-content:center;margin:0}
@@ -3644,16 +3645,23 @@ body.game-playing #gameStage .stage-head,.game-playing #gameStage .pg-wrap{width
     <h1 id="profileTitle">Your profile</h1>
     <p class="profile-status" id="profileStatus" role="status"></p>
     <div class="profile-card profile-auth" id="profileAuth" hidden>
-      <h2>Sign in or create an account</h2>
-      <form id="profileForm">
+      <h2 id="profileAuthTitle">Sign in</h2>
+      <form id="profileLoginForm">
+        <div class="field"><label for="loginEmail">Email address</label><input id="loginEmail" type="email" maxlength="254" autocomplete="username" required /></div>
+        <div class="field"><label for="loginPassword">Password</label><input id="loginPassword" type="password" maxlength="128" autocomplete="current-password" required /></div>
+        <button type="submit" class="btn btn-coral" id="profileLogin">Sign in</button>
+      </form>
+      <form id="profileForm" hidden>
         <div class="field-row">
           <div class="field"><label for="profileFirst">First name</label><input id="profileFirst" maxlength="60" autocomplete="given-name" required /></div>
           <div class="field"><label for="profileLast">Last name</label><input id="profileLast" maxlength="60" autocomplete="family-name" required /></div>
         </div>
         <div class="field"><label for="profileEmail">Email address</label><input id="profileEmail" type="email" maxlength="254" autocomplete="email" required /></div>
         <div class="field"><label for="profilePhone">Phone number (optional)</label><input id="profilePhone" type="tel" maxlength="30" autocomplete="tel" /></div>
+        <div class="field"><label for="profilePassword">Password (15 characters minimum)</label><input id="profilePassword" type="password" minlength="15" maxlength="128" autocomplete="new-password" required /></div>
         <button type="submit" class="btn btn-coral" id="profileSend">Create account</button>
       </form>
+      <button class="btn btn-ghost" type="button" id="profileAuthToggle">Create an account</button>
       <div class="profile-divider" aria-hidden="true">or</div>
       <a class="btn btn-ghost" id="profileGoogle" href="/api/auth/google">Continue with Google</a>
     </div>
@@ -5776,6 +5784,7 @@ $("#wizNext").addEventListener("click", function(){
     updateStudioPreview();
     $("#studioPreviewHint").textContent="Only the details and moments you filled in will appear inside the gift.";
     $("#studioEditBtn").focus();
+    if(location.protocol!=="file:") requestShare(currentSharePayload(), undefined, true);
   }
 });
 $("#studioEditBtn").addEventListener("click",function(){
@@ -12103,7 +12112,7 @@ window.resumePendingGiftShare=async function(){
   requestShare(pending.gift,pending.photos||{});
   return true;
 };
-async function requestShare(payload, photoSources){
+async function requestShare(payload, photoSources, promptOnly){
   if(savingGift) return;
   if(location.protocol==="file:"){
     toast("Open the hosted DilSeCanvas site to create a share link.");
@@ -12115,7 +12124,7 @@ async function requestShare(payload, photoSources){
   var shareButtons=["studioShare","miniShareBtn","invShare","scShare","musShare"].map(function(id){ return document.getElementById(id); });
   var disabled=shareButtons.map(function(button){ return button.disabled; });
   shareButtons.forEach(function(button){ button.disabled=true; });
-  toast("Checking your account…");
+  if(!promptOnly) toast("Checking your account…");
   try{
     var photos=photoSources|| (gift.kind==="gift" ? Object.assign({},fieldPhotos) : {});
     if(!photoSources && gift.kind==="gift" && photoDataURL && photoDataURL!==photos.to) photos.cover=photoDataURL;
@@ -12132,6 +12141,7 @@ async function requestShare(payload, photoSources){
       }
       return;
     }
+    if(promptOnly) return;
     toast("Preparing your gift link…");
     var publishFromPreview=gift.kind==="invite" && ["localhost","127.0.0.1","[::1]"].includes(location.hostname);
     var shareOrigin=publishFromPreview?"https://dilsecanvas-prod.dilsecanvas.workers.dev":location.origin;
@@ -12402,6 +12412,7 @@ $("#studioShare").addEventListener("click", function(){ requestShare(currentShar
 $("#shareAuthContinue").addEventListener("click",function(){
   $("#shareAuthOverlay").classList.remove("open"); document.body.style.overflow="";
   if($("#playerOverlay").classList.contains("open")) closePlayer();
+  if($("#studioOverlay").classList.contains("open")) closeStudio();
   location.hash="#/profile";
 });
 $("#shareAuthCancel").addEventListener("click",function(){ closeShareAuth(false); });

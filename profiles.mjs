@@ -106,6 +106,51 @@ async function issueSession(request, env, id, writes = []) {
   return cookie(request, sessionCookie, raw, sessionSeconds);
 }
 
+function validPassword(password) {
+  return typeof password === "string" && password.length >= 15 && password.length <= 128;
+}
+
+async function derivePassword(password, salt) {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({
+    name: "PBKDF2", hash: "SHA-256", iterations: 100_000, salt: encoder.encode(salt)
+  }, key, 256));
+}
+
+function rateError() {
+  return json({ error: "Too many requests. Try again in a few minutes." }, 429);
+}
+
+async function authAttempt(request, env, action) {
+  const now = Date.now();
+  const client = await hash(action + ":" + (request.headers.get("CF-Connecting-IP") || "local"));
+  const rate = await env.DB.prepare(
+    "INSERT INTO profile_email_rate VALUES (?, 1, ?) ON CONFLICT(client_key) DO UPDATE SET " +
+    "attempts = CASE WHEN expires_at <= ? THEN 1 ELSE attempts + 1 END, " +
+    "expires_at = CASE WHEN expires_at <= ? THEN excluded.expires_at ELSE expires_at END " +
+    "WHERE expires_at <= ? OR attempts < 10 RETURNING attempts"
+  ).bind(client, now + 15 * minute, now, now, now).first();
+  return Boolean(rate);
+}
+
+async function login(request, env) {
+  const input = await postBody(request);
+  const email = field(input?.email, 254).toLowerCase();
+  const invalid = () => json({ error: "Email or password is incorrect." }, 401);
+  if (!emailPattern.test(email) || email.length > 254 || !validPassword(input?.password)) return invalid();
+  if (!await authAttempt(request, env, "login")) return rateError();
+  const row = await env.DB.prepare(
+    "SELECT id, first_name, last_name, phone, password_salt, password_hash FROM profiles WHERE signup_email = ? AND password_hash IS NOT NULL"
+  ).bind(email).first();
+  const actual = await derivePassword(input.password, row?.password_salt || "0".repeat(64));
+  const expected = Uint8Array.from((row?.password_hash || "0".repeat(64)).match(/../g), pair => parseInt(pair, 16));
+  if (!crypto.subtle.timingSafeEqual(actual, expected) || !row) return invalid();
+  const { id, first_name, last_name, phone } = row;
+  const session = await issueSession(request, env, id);
+  return json({ profile: { id, email, first_name, last_name, phone } }, 200, { "Set-Cookie": session });
+}
+
 async function signup(request, env) {
   if (await sessionProfile(request, env)) return json({ error: "Log out before creating another profile." }, 409);
   const input = await postBody(request);
@@ -117,22 +162,25 @@ async function signup(request, env) {
       (phone && !/^\+?[\d ()-]{5,30}$/.test(phone))) {
     return json({ error: "Check your name, email address, and optional phone number." }, 400);
   }
+  if (!validPassword(input.password)) return json({ error: "Use a password with 15 to 128 characters." }, 400);
+  if (!await authAttempt(request, env, "signup")) return rateError();
   const now = Date.now();
-  const client = await hash(request.headers.get("CF-Connecting-IP") || "local");
-  const rate = await env.DB.prepare(
-    "INSERT INTO profile_email_rate VALUES (?, 1, ?) ON CONFLICT(client_key) DO UPDATE SET " +
-    "attempts = CASE WHEN expires_at <= ? THEN 1 ELSE attempts + 1 END, " +
-    "expires_at = CASE WHEN expires_at <= ? THEN excluded.expires_at ELSE expires_at END " +
-    "WHERE expires_at <= ? OR attempts < 10 RETURNING attempts"
-  ).bind(client, now + 15 * minute, now, now, now).first();
-  if (!rate) return json({ error: "Too many requests. Try again in a few minutes." }, 429);
-
+  const salt = token();
+  const passwordHash = hex(await derivePassword(input.password, salt));
   const id = crypto.randomUUID();
   // The submitted contact address is separate from the verified Google account key.
   const insert = env.DB.prepare(
-    "INSERT INTO profiles (id, email, signup_email, first_name, last_name, phone, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
-  ).bind(id, "device:" + id, email, first, last, phone || null, now);
-  const session = await issueSession(request, env, id, [insert]);
+    "INSERT INTO profiles (id, email, signup_email, first_name, last_name, phone, created_at, password_salt, password_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+  ).bind(id, "device:" + id, email, first, last, phone || null, now, salt, passwordHash);
+  let session;
+  try {
+    session = await issueSession(request, env, id, [insert]);
+  } catch (error) {
+    if (/UNIQUE constraint failed: profiles.signup_email/.test(String(error))) {
+      return json({ error: "An account already exists for this email. Sign in instead." }, 409);
+    }
+    throw error;
+  }
   return json({ profile: { id, email, first_name: first, last_name: last, phone: phone || null } }, 201, { "Set-Cookie": session });
 }
 
@@ -215,6 +263,7 @@ export async function profileApi(request, env, path) {
     }
   }
   if (request.method === "POST") {
+    if (path === "/api/auth/login") return login(request, env);
     if (path === "/api/auth/signup") return signup(request, env);
     if (path === "/api/auth/logout") {
       const raw = readCookie(request, sessionCookie);

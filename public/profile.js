@@ -55,11 +55,39 @@ async function profileAction(button, operation) {
   finally { button.disabled = false; }
 }
 
+function showAuthForm(signup) {
+  profileElement("profileForm").hidden = !signup;
+  profileElement("profileLoginForm").hidden = signup;
+  profileElement("profileAuthTitle").textContent = signup ? "Create an account" : "Sign in";
+  profileElement("profileAuthToggle").textContent = signup ? "Already have an account? Sign in" : "Create an account";
+}
+
+async function completeProfileAuth(profile) {
+  paintProfileBadge(profile);
+  profileElement("profileForm").reset();
+  profileElement("profileLoginForm").reset();
+  if (!window.resumePendingGiftShare || !await window.resumePendingGiftShare()) showProfile("#/profile");
+}
+
 function wireProfile() {
   if (profileUI.ready) return;
   profileUI.ready = true;
   profileElement("profileGoogle").onclick = event => {
     if (event.currentTarget.getAttribute("aria-disabled") === "true") event.preventDefault();
+  };
+  profileElement("profileAuthToggle").onclick = () => {
+    showAuthForm(profileElement("profileForm").hidden);
+    profileStatus("");
+  };
+  profileElement("profileLoginForm").onsubmit = event => {
+    event.preventDefault();
+    profileAction(profileElement("profileLogin"), async () => {
+      const { profile } = await profileRequest("/api/auth/login", {
+        email: profileElement("loginEmail").value,
+        password: profileElement("loginPassword").value
+      });
+      await completeProfileAuth(profile);
+    });
   };
   profileElement("profileForm").onsubmit = event => {
     event.preventDefault();
@@ -67,12 +95,10 @@ function wireProfile() {
       const signup = {
         email: profileElement("profileEmail").value,
         firstName: profileElement("profileFirst").value, lastName: profileElement("profileLast").value,
-        phone: profileElement("profilePhone").value
+        phone: profileElement("profilePhone").value, password: profileElement("profilePassword").value
       };
       const { profile } = await profileRequest("/api/auth/signup", signup);
-      paintProfileBadge(profile);
-      profileElement("profileForm").reset();
-      if (!window.resumePendingGiftShare || !await window.resumePendingGiftShare()) goHome();
+      await completeProfileAuth(profile);
     });
   };
   profileElement("profileLogout").onclick = event => profileAction(event.currentTarget, async () => {
@@ -130,6 +156,7 @@ async function showProfile(route) {
     paintProfileBadge(profile);
     profileStatus("");
     if (!profile) {
+      showAuthForm(false);
       profileElement("profileAuth").hidden = false;
       profileElement("profileGoogle").setAttribute("aria-disabled", String(!methods.google));
       if (route.endsWith("/google-error")) profileStatus("Google sign-in didn’t finish. Try again with your Gmail address.");
@@ -138,8 +165,8 @@ async function showProfile(route) {
     displayProfile(profile);
     profileElement("profileAdminLink").hidden = !admin;
     profileElement("profileEmpty").textContent = "Gift links you create while signed in will appear here.";
+    if (window.resumePendingGiftShare && await window.resumePendingGiftShare()) return;
     await loadProfileGifts(request, null);
-    if (window.resumePendingGiftShare) await window.resumePendingGiftShare();
   } catch (error) {
     if (request === profileUI.request) profileStatus(error.message);
   }
