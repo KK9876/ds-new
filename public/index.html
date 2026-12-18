@@ -3570,6 +3570,26 @@ body.game-playing #gameStage .stage-head,.game-playing #gameStage .pg-wrap{width
 #playerOverlay #playerCard .dialog-top {
   padding-top: calc(10px + env(safe-area-inset-top));
 }
+#playerOverlay.is-friendship-museum .gift-shell {
+  justify-content: center;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+}
+#playerOverlay.is-friendship-museum #playerScaleBox {
+  flex: none;
+  width: min(100%, 300px);
+  height: min(100%, 560px);
+}
+#playerOverlay.is-friendship-museum #playerCard {
+  border: 6px solid var(--device);
+  border-radius: 30px;
+  box-shadow: 0 16px 34px rgba(51,42,48,.23);
+}
+#playerOverlay.is-friendship-museum .cine-museum {
+  width: 100%;
+}
+#playerOverlay.is-friendship-museum .cine-head h3 {
+  font-size: 1.15rem;
+}
 </style>
 <style>
 #playerOverlay .player-finale-actions { flex-wrap: wrap; }
@@ -10365,7 +10385,9 @@ function openPlayer(){
      size when a gift measures itself (the Story Book sizes its page
      from the stage's actual width — inside a hidden overlay every
      measurement would come back 0). */
-  $("#playerOverlay").classList.add("open");
+  var overlay=$("#playerOverlay");
+  overlay.classList.toggle("is-friendship-museum",currentTemplate.id==="museum" && !currentTemplate.customPages);
+  overlay.classList.add("open");
   document.body.style.overflow="hidden";
   fitPlayerFrame();
   renderPlayerDots();
