@@ -1810,6 +1810,26 @@ details p{color:var(--muted)}
 .fb-sw{width:30px;height:30px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0;box-shadow:inset 0 0 0 2px rgba(255,252,250,.6),0 3px 8px rgba(85,61,74,.22)}
 .fb-sw[aria-pressed="true"]{border-color:var(--plum)}
 .fb-crossbtn{margin-top:12px}
+
+#playerStage .fb-workshop{width:min(100%,360px);text-align:center;padding:10px;border:1px solid #e2cfb6;border-radius:20px;background:linear-gradient(150deg,#fff7ea,#f7e9ee);box-shadow:0 12px 25px #61405520}
+#playerStage .fb-workshop .moment-teaser{font-size:clamp(1.2rem,5vw,1.58rem);margin:6px 0 9px}
+.fb-progress{list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:0;margin:0;font-size:.69rem;font-weight:800;color:#725b68}
+.fb-progress li{padding:4px 1px;border-bottom:3px solid #e5d5d5}
+.fb-progress li.done{border-color:#9baf83}
+.fb-progress li[aria-current]{color:#743c5a;border-color:#ad678a}
+#playerStage .fb-workshop .fb-stage{width:100%;margin:7px auto 0;padding:4px;border:1px solid #d4bd9e;background:radial-gradient(ellipse at 50% 28%,#fff4d7,transparent 63%),repeating-linear-gradient(90deg,#f1e6d7 0 2px,#eee0cf 2px 4px);box-shadow:inset 0 0 0 4px #fff9f080,0 5px 14px #79594125;border-radius:14px}
+.fb-workshop .fb-stage svg{height:auto;max-height:210px;touch-action:pan-y}
+.fb-workshop:has(#s5BandBegin) .fb-stage svg{max-height:76px}
+.fb-workshop .fb-strandrow{gap:5px;flex-wrap:nowrap}
+.fb-workshop .fb-strandrow .fb-lab{width:52px;font-size:.59rem;letter-spacing:0}
+.fb-workshop .fb-sw{width:clamp(22px,7vw,30px);height:32px;flex:none}
+.fb-workshop .s5-swatches{margin-top:4px;gap:6px}
+.fb-workshop .s5-charmbtn{width:40px;height:36px}
+.fb-workshop .fb-crossbtn{margin-top:8px}
+.fb-workshop .btn{min-height:44px}
+.fb-workshop .s5-count{margin:5px 0 0}
+.fb-workshop .s5-note{margin-top:6px}
+
 /* For Maa — basket + thread garland */
 .maa-scene{width:min(336px,90%);margin:6px auto 0;background:linear-gradient(180deg,#FFF6E2,#F9ECD2);border:1px solid #E9DCC3;border-radius:18px;box-shadow:0 18px 34px rgba(85,61,74,.2);overflow:hidden}
 .maa-threadzone{position:relative;height:150px}
@@ -7255,17 +7275,7 @@ var S5_BUILD={
   museum:function(t,d){ return [{type:"cover"},{type:"flow",flow:"s5museum",moments:s5Pick([["memory","Exhibit One"],["reason","Exhibit Two"],["laugh","Exhibit Three"]])},{type:"finale"}]; },
   friendband:function(t,d){
     var fbKnots=s5Pick([["reason","The first crossing"],["memory","The second crossing"],["laugh","Woven in, laughing"],["promise","The last crossing — a promise"]]);
-    var fbSteps=[{type:"cover"},{type:"flow",flow:"s5band",bandStage:"setup",knots:fbKnots}];
-    if(fbKnots.length){
-      fbSteps.push({type:"flow",flow:"s5band",bandStage:"braid",braidStage:1,knots:fbKnots});
-      fbSteps.push({type:"flow",flow:"s5band",bandStage:"braid",braidStage:2,knots:fbKnots});
-      fbSteps.push({type:"flow",flow:"s5band",bandStage:"braid",braidStage:3,knots:fbKnots});
-    } else {
-      fbSteps.push({type:"flow",flow:"s5band",bandStage:"braid",braidStage:0,knots:fbKnots});
-    }
-    fbSteps.push({type:"flow",flow:"s5band",bandStage:"finish",knots:fbKnots});
-    fbSteps.push({type:"finale"});
-    return fbSteps;
+    return [{type:"cover"},{type:"flow",flow:"s5band",knots:fbKnots},{type:"finale"}];
   },
   formaa:function(t,d){ return [{type:"cover"},{type:"flow",flow:"s5garland",moments:s5Pick([["memory","The first flowers — a memory"],["thanks","Halfway — the unsaid thank-you"],["wish","The last flowers — a wish"]])},{type:"finale"}]; },
   bhaidooj:function(){ return [{type:"cover"},siblingThali(false),{type:"finale"}]; },
@@ -8230,20 +8240,17 @@ function fbDraw(svg, cross, partial, withOver){
   out+='<g><ellipse cx="170" cy="27" rx="14" ry="10" fill="#8A6A34"/><ellipse cx="170" cy="25" rx="14" ry="9" fill="#B58A4E"/><path d="M158 22 q12 6 24 0 M158 28 q12 6 24 0" stroke="#8A6A34" stroke-width="2" fill="none"/></g>';
   svg.innerHTML=out;
 }
-function s5RenderBandSetup(stage, st, t, d){
-  var to=d.to||"you";
+function s5RenderBandSetup(stage, advance){
   playerState.braidCross=[];
   var strands=fbStrands();
   var rowNames=["Left thread","Middle thread","Right thread"];
-  stage.innerHTML='<h3 class="moment-teaser">A band for '+esc(to)+' — braided by hand, from far away.</h3>'
-    +'<p class="s5-notekick" style="text-align:center">Three cotton threads — pick a colour for each one</p>'
+  stage.innerHTML='<h3 class="moment-teaser">Choose your threads</h3>'
     +rowNames.map(function(rn, r){
       return '<div class="fb-strandrow"><span class="fb-lab">'+rn+'</span>'+S5_STRAND_COLOURS.map(function(c, i){ return '<button type="button" class="fb-sw" data-fbrow="'+r+'" data-fbcol="'+i+'" aria-pressed="'+(strands[r]===i)+'" aria-label="'+rn+': '+c.name+'" style="background:radial-gradient(circle at 35% 30%,'+c.c3+','+c.c1+' 55%,'+c.c2+')"></button>'; }).join("")+'</div>';
     }).join("")
-    +'<p class="s5-notekick" style="text-align:center;margin-top:12px">And a charm for the middle</p>'
+    +'<p class="s5-notekick" style="text-align:center;margin-top:12px">Choose a charm</p>'
     +'<div class="s5-swatches" role="group" aria-label="Band charm">'+S5_CHARMS.map(function(c, i){ return '<button type="button" class="s5-charmbtn" data-s5charm="'+i+'" aria-pressed="'+((playerState.bandCharmIdx||0)===i)+'" aria-label="'+c.name+' charm">'+c.g+'</button>'; }).join("")+'</div>'
     +'<div class="fb-stage"><svg id="s5FbSvg" viewBox="0 0 340 152" role="img" aria-label="Three loose threads hanging from a knot"></svg></div>'
-    +'<p class="moment-hint" id="s5Hint">Three loose threads, one knot to start — the braiding happens on the pages ahead</p>'
     +'<p style="text-align:center;margin-top:10px"><button type="button" class="btn btn-coral" id="s5BandBegin">Begin braiding →</button></p>';
   var svg=$("#s5FbSvg",stage);
   function redraw(){ fbDraw(svg, [], null, false); }
@@ -8263,53 +8270,38 @@ function s5RenderBandSetup(stage, st, t, d){
     });
   });
   if(playerState.bandCharmIdx==null) playerState.bandCharmIdx=0;
-  $("#s5BandBegin",stage).addEventListener("click", function(){ markStepDone(); });
+  $("#s5BandBegin",stage).addEventListener("click", advance);
 }
-function s5RenderBandBraid(stage, st, t, d){
-  var to=d.to||"you";
+function s5RenderBandBraid(stage, st, advance){
   var knots=st.knots||[];
-  var bs=st.braidStage||0;
-  var startCross = bs===1 ? 0 : bs===2 ? 1 : bs===3 ? 2 : 0;
-  var target = bs===1 ? 1 : bs===2 ? 2 : 6;
-  if(fbCross().length<startCross){ playerState.braidCross=[]; for(var q=0;q<startCross;q++) playerState.braidCross.push(q%2===0?"L":"R"); }
-  var stageName = bs===1 ? "Step 1 of 3" : bs===2 ? "Step 2 of 3" : bs===3 ? "Step 3 of 3" : "The braiding";
-  var stageLine = bs===1 ? "Cross the LEFT thread over the middle one" : bs===2 ? "Now the RIGHT thread crosses over the new middle" : bs===3 ? "Keep alternating — left, right, left, right — until the braid is woven" : "Alternate the threads — left over, right over — until the braid is woven";
-  stage.innerHTML='<h3 class="moment-teaser">A band for '+esc(to)+' — '+stageName.toLowerCase()+'.</h3>'
-    +'<div class="fb-stage"><svg id="s5FbSvg" viewBox="0 0 340 322" role="img" aria-label="Three threads being braided"></svg></div>'
-    +'<p class="moment-hint" id="s5Hint">'+stageLine+'</p>'
+  var target=[1,2,6][st.braidStage-1];
+  stage.innerHTML='<h3 class="moment-teaser">'+["First crossing","Second crossing","Weave the band"][st.braidStage-1]+'</h3>'
+    +'<div class="fb-stage"><svg id="s5FbSvg" viewBox="36 0 268 322" role="img" aria-label="Three threads being braided"></svg></div>'
     +'<p style="text-align:center"><button type="button" class="btn btn-coral fb-crossbtn" id="s5FbCross"></button></p>'
     +s5NoteBox()+'<p class="s5-count" id="s5Count"></p>';
   var svg=$("#s5FbSvg",stage), btn=$("#s5FbCross",stage);
   var animating=false, stageDone=false;
-  var notesShown={};
   function nextType(){ return fbCross().length%2===0 ? "L" : "R"; }
-  function noteFor(count){
-    if(bs===1 && count>=1) return knots[0];
-    if(bs===2 && count>=2) return knots[1];
-    if(bs===3 && count>=6) return knots[3];
-    if(bs===3 && count>=4) return knots[2];
-    return null;
-  }
   function refresh(){
-    fbDraw(svg, fbCross(), null, true);
-    var n=fbCross().length;
-    $("#s5Count",stage).textContent="Braid woven: "+n+" of 6 crossings";
-    if(n>=target){ btn.style.display="none"; return; }
-    btn.textContent = nextType()==="L" ? "Cross the left thread over →" : "← Cross the right thread over";
+    var count=fbCross().length;
+    svg.setAttribute("viewBox","30 0 280 "+Math.max(150,FB_TOPY+count*FB_ROWH+76));
+    fbDraw(svg,fbCross(),null,true);
+    $("#s5Count",stage).textContent=count+" of 6 crossings";
+    btn.textContent=nextType()==="L"?"Cross left thread over":"Cross right thread over";
   }
   function afterCross(){
-    var n=fbCross().length;
+    var count=fbCross().length;
     refresh();
-    var note=noteFor(n);
-    if(note && !notesShown[n]){ notesShown[n]=1; s5ShowNote(stage, note.kick, note.text); }
-    if(n>=target && !stageDone){
+    var note=knots[[1,2,4,6].indexOf(count)];
+    if(note) s5ShowNote(stage,note.kick,note.text);
+    if(count>=target){
       stageDone=true;
-      $("#s5Hint",stage).textContent = bs===3||bs===0 ? "Woven — every strand in its place. One page left: the charm and the knot." : "Crossed and held. The braid grows on the next page.";
-      s5Done(750);
+      btn.textContent=target===6?"Add the finishing touches →":"Next braid step →";
     }
   }
   function doCross(){
     if(animating || stageDone || fbCross().length>=target) return;
+    svg.setAttribute("viewBox","30 0 280 "+Math.max(150,FB_TOPY+(fbCross().length+1)*FB_ROWH+76));
     animating=true;
     var c=nextType();
     var bounds=fbColumns(fbCross());
@@ -8325,20 +8317,19 @@ function s5RenderBandBraid(stage, st, t, d){
     }
     requestAnimationFrame(frame);
   }
-  btn.addEventListener("click", doCross);
+  btn.addEventListener("click",function(){ if(stageDone) advance(); else doCross(); });
   svg.addEventListener("pointerdown", function(e){ svg._fbx=e.clientX; });
   svg.addEventListener("pointerup", function(e){ if(svg._fbx!=null && Math.abs(e.clientX-svg._fbx)>24) doCross(); svg._fbx=null; });
   if(fbCross().length>=target) afterCross();
   else refresh();
 }
-function s5RenderBandFinish(stage, st, t, d){
-  var to=d.to||"you";
+function s5RenderBandFinish(stage){
   var charm=S5_CHARMS[playerState.bandCharmIdx||0]||S5_CHARMS[0];
   var cross=fbCross().slice();
   if(cross.length<6){ cross=[]; for(var q=0;q<6;q++) cross.push(q%2===0?"L":"R"); }
-  stage.innerHTML='<h3 class="moment-teaser">A band for '+esc(to)+' — the finishing touches.</h3>'
+  stage.innerHTML='<h3 class="moment-teaser">Add the charm</h3>'
     +'<div class="fb-stage"><svg id="s5FbSvg" viewBox="0 0 340 366" role="img" aria-label="The finished braided band"></svg></div>'
-    +'<p class="moment-hint" id="s5Hint">The braid is woven. Now — the charm, the finishing knots, and the curve of a wrist</p>'
+    +'<p class="moment-hint" id="s5Hint">Tie the ends to finish your bracelet.</p>'
     +'<p style="text-align:center"><button type="button" class="btn btn-coral fb-crossbtn" id="s5FbFinish">Add the charm &amp; tie it off →</button></p>';
   var svg=$("#s5FbSvg",stage);
   var cols=fbStrands().map(function(ci){ return S5_STRAND_COLOURS[ci]; });
@@ -8375,6 +8366,7 @@ function s5RenderBandFinish(stage, st, t, d){
     });
     $("#s5Hint",stage).textContent="Charm on, finishing knot tied — now watch it become a band…";
     setTimeout(function(){
+      if(!svg.isConnected) return;
       var N=72, straight=[0,1,2].map(function(s){ return resample(fbStrandPoints(s, cross, null), N); });
       var circle=[0,1,2].map(function(s){
         var arr=[];
@@ -8383,6 +8375,7 @@ function s5RenderBandFinish(stage, st, t, d){
       });
       var t0=null, dur=reduceMotion?40:1200;
       function frame(ts){
+        if(!svg.isConnected) return;
         if(!t0) t0=ts;
         var p=Math.min(1,(ts-t0)/dur); p=p<.5 ? 2*p*p : 1-Math.pow(-2*p+2,2)/2;
         var out="";
@@ -8405,7 +8398,7 @@ function s5RenderBandFinish(stage, st, t, d){
         else {
           $("#s5Hint",stage).textContent="Tied, with "+charm.name+" at its heart. It is theirs now. ♥";
           confetti(70);
-          s5Done(800);
+          markStepDone();
         }
       }
       requestAnimationFrame(frame);
@@ -8413,9 +8406,31 @@ function s5RenderBandFinish(stage, st, t, d){
   });
 }
 function s5RenderBand(stage, st, t, d){
-  if(st.bandStage==="setup"){ s5RenderBandSetup(stage, st, t, d); return; }
-  if(st.bandStage==="finish"){ s5RenderBandFinish(stage, st, t, d); return; }
-  s5RenderBandBraid(stage, st, t, d);
+  var part=0, labels=["Colours","Left","Right","Weave","Tie"];
+  delete playerState.stepDone[playerState.idx];
+  stage.innerHTML='<section class="fb-workshop" aria-label="Friendship band workshop">'+
+    '<ol class="fb-progress" aria-label="Braiding steps">'+labels.map(function(label){return "<li>"+label+"</li>";}).join("")+'</ol>'+
+    '<div data-band-part></div></section>';
+  var host=$("[data-band-part]",stage);
+  var progress=$all(".fb-progress li",stage);
+  function advance(){
+    part++;
+    draw();
+    var heading=$("h3",host);
+    heading.tabIndex=-1;
+    heading.focus({preventScroll:true});
+  }
+  function draw(){
+    progress.forEach(function(item,i){
+      item.classList.toggle("done",i<part);
+      if(i===part) item.setAttribute("aria-current","step");
+      else item.removeAttribute("aria-current");
+    });
+    if(part===0) s5RenderBandSetup(host,advance);
+    else if(part===4) s5RenderBandFinish(host);
+    else s5RenderBandBraid(host,Object.assign({},st,{braidStage:part}),advance);
+  }
+  draw();
 }
 
 /* ----- For Maa: a garland, threaded flower by flower -----
