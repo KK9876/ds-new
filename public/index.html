@@ -1339,8 +1339,6 @@ a.art-card{display:block;text-decoration:none;color:inherit}
 .btn,.btn-dark,.btn-coral,.btn-teal,.btn-ghost,.menu-btn,.x-btn{background:#AD7783;color:#fff;box-shadow:0 4px 0 #8F5B68}
 .btn:hover,.btn-dark:hover,.btn-coral:hover,.btn-teal:hover,.btn-ghost:hover{background:#AD7783;color:#fff}
 .btn:active{transform:translateY(2px);box-shadow:none}
-/* ---- Footer only on the home page (footer content untouched) ---- */
-body:not([data-view="home"]) footer{display:none!important}
 /* ---- The same pink on every other button too: filter chips, theme toggles, quiz options, FAQ rows, active maker-nav pill ---- */
 .chip,.chip[aria-pressed="true"],.theme-swatch,.quiz-opts button{background:#AD7783;color:#fff;border-color:#8F5B68}
 .chip small{color:#FFE3EC}
@@ -8125,7 +8123,11 @@ function s5RenderMuseum(stage, st, t, d){
     var key=keys[i%keys.length];
     return {title:m.kick,caption:m.text,photo:photoSrc(key),alt:photoFor(key).alt};
   });
-  if(!photos.length){ markStepDone(); return; }
+  if(!photos.length){
+    photos=keys.map(function(key,i){
+      return {title:"Exhibit "+(i+1),caption:"",photo:photoSrc(key),alt:photoFor(key).alt};
+    });
+  }
   renderMuseumTour(stage,{title:t.t,to:d.to,from:d.from,exhibits:photos},markStepDone);
 }
 /* ----- Digital Friendship Band: a real three-strand braid -----
@@ -8294,6 +8296,7 @@ function s5RenderBandBraid(stage, st, t, d){
     var pair = c==="L" ? [bounds[bounds.length-1][0], bounds[bounds.length-1][1]] : [bounds[bounds.length-1][1], bounds[bounds.length-1][2]];
     var t0=null, dur=reduceMotion?30:620;
     function frame(ts){
+      if(!svg.isConnected) return;
       if(!t0) t0=ts;
       var p=Math.min(1,(ts-t0)/dur); p=p<.5 ? 2*p*p : 1-Math.pow(-2*p+2,2)/2;
       fbDraw(svg, fbCross(), {c:c, pair:pair, p:p}, true);
@@ -8305,8 +8308,8 @@ function s5RenderBandBraid(stage, st, t, d){
   btn.addEventListener("click", doCross);
   svg.addEventListener("pointerdown", function(e){ svg._fbx=e.clientX; });
   svg.addEventListener("pointerup", function(e){ if(svg._fbx!=null && Math.abs(e.clientX-svg._fbx)>24) doCross(); svg._fbx=null; });
-  refresh();
-  if(bs===0 && !knots.length && target===6){ /* plain braid, no notes */ }
+  if(fbCross().length>=target) afterCross();
+  else refresh();
 }
 function s5RenderBandFinish(stage, st, t, d){
   var to=d.to||"you";
